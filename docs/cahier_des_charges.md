@@ -192,6 +192,7 @@ hackathon/
 ├── projet.qgz
 ├── codes/
 │   ├── proteger_donnees.sh
+│   ├── decouper_ocsge_par_commune.sh   # un shapefile OCS GE par commune
 │   └── outil_carbone/
 │       ├── main.py
 │       ├── config.py
@@ -209,7 +210,8 @@ hackathon/
 │   ├── cahier_des_charges.md
 │   └── dictionnaire_classes.md
 ├── tests/
-│   └── verifier_calcul.py       # exemples à la main + comparaison avec ALDO
+│   ├── verifier_calcul.py       # exemples à la main + comparaison avec ALDO
+│   └── verifier_shapefile.py    # lecture des shapefiles (fabriqué + 72 fichiers par commune)
 ├── donnees/
 │   ├── brutes/
 │   └── traitees/                # les 3 CSV de référentiel
@@ -227,7 +229,7 @@ L'outil est un petit programme dans `codes/outil_carbone/`. Seul `preparer_refer
 | `structures.py` | Les objets qui circulent entre les fichiers : `Classe`, `Commune`, `Coefficient`, `Etat`, `LigneBilan`, `Bilan`, `LigneEcart`, `Ecart`. | rien |
 | `preparer_referentiels.py` | À lancer une fois. Lit l'Excel et écrit les 3 CSV ; normalise les noms ; somme les biomasses des forêts ; affiche un résumé de contrôle. À relancer si ALDO publie une nouvelle version. | `openpyxl`, `config` |
 | `referentiels.py` | À chaque lancement, la classe `Referentiels` lit les CSV et fournit les classes, la table CS×US, la liste des communes et `coefficients_de(insee)`. Lève `CommuneIntrouvable` si la commune est absente. | `config`, `structures` |
-| `source_shapefile.py` | Ouvre un shapefile, calcule l'aire de chaque polygone, regroupe par couple CS/US, passe aux classes ALDO, renvoie un `Etat`. | GDAL, `referentiels`, `structures` |
+| `source_shapefile.py` | `lire_shapefile(chemin, commune, correspondance, nom_etat)` : ouvre un shapefile, calcule l'aire de chaque polygone, regroupe par couple CS/US, passe aux classes ALDO et renvoie un `Etat`. Indique à GDAL où sont les données PROJ si l'environnement conda n'est pas activé. | GDAL, `config`, `structures` |
 | `calcul.py` | Le seul endroit où se trouvent les formules : `calculer_bilan(etat, coefficients, classes)` et `comparer(bilan_a, bilan_b)`. Ne lit aucun fichier et ne connaît pas la fenêtre ; testable dans un terminal. | `config`, `structures` |
 | `graphiques.py` | Fonctions qui renvoient des figures matplotlib, sans fenêtre. | matplotlib, `structures` |
 | `export.py` | Tableau en CSV, figures en PNG. | `structures` |
@@ -313,7 +315,7 @@ On code bloc par bloc ; chaque bloc se termine par une validation de Robin avant
 |---|---|---|
 | 0. Mise en place et référentiels | `environment.yml` et env `env_carbone` ; `config.py` ; `preparer_referentiels.py` ; les 3 CSV ; `docs/dictionnaire_classes.md` | Le résumé affiche 34 706 communes et 12 classes ; deux communes (dont Espanès) vérifiées à la main contre l'Excel. |
 | 1. Cœur de calcul | `structures.py`, `referentiels.py`, `calcul.py`, `tests/verifier_calcul.py` | Dans un terminal, le bilan d'un `Etat` saisi à la main est juste ; avec les surfaces ALDO d'une commune, on retrouve les `stock_total_tC` ALDO des 10 classes qui suivent la formule. |
-| 2. Lecture du shapefile | `source_shapefile.py` | Sur le shapefile 2019 découpé sur une commune de test, les surfaces par classe égalent les statistiques par catégories de QGIS et le total égale la surface de la commune. |
+| 2. Lecture du shapefile | `source_shapefile.py`, `tests/verifier_shapefile.py` | Sur les 72 shapefiles par commune (2019 et 2022), les surfaces par classe égalent une requête SQL de GDAL et le total égale la surface de la commune ; démonstration sur Lacroix-Falgarde. |
 | 3. Interface d'entrée | `main.py`, `interface_principale.py`, `interface_entree.py` | On choisit la commune, on charge un shapefile, on corrige la grille, on lance le calcul et on obtient le bilan (affichage provisoire). |
 | 4. Résultats | `graphiques.py`, `interface_resultats.py`, `export.py` | Tableau, trois graphiques et exports fonctionnent, avec un et deux états. |
 | 5. Finitions | Mode d'emploi dans le README, prétraitement QGIS pas à pas, documentation des classes présentes ou absentes, aperçu du README | Une personne extérieure peut installer et utiliser l'outil avec le README seul. |
@@ -322,8 +324,9 @@ On code bloc par bloc ; chaque bloc se termine par une validation de Robin avant
 
 - Bloc 0 terminé le 1er décembre 2026 : 34 706 communes et 12 classes ; quatre communes, dont Espanès, comparées case par case à l'Excel sans aucun écart.
 - Bloc 1 terminé le 1er décembre 2026 : exemples calculés à la main justes (Ayguesvives, Espanès) ; avec les surfaces ALDO des 34 706 communes, on retrouve les `stock_total_tC` ALDO des 10 classes comparables, à 0,003 tC près au maximum (forêts).
+- Bloc 2 terminé le 2 décembre 2026 : surfaces des 72 shapefiles par commune égales à une requête SQL de GDAL (écart de l'ordre de 10⁻¹⁰ ha) et à la surface de chaque commune ; shapefile fabriqué lu juste (polygone troué, multipolygone, couple inconnu).
 
-Prochaine action : bloc 2.
+Prochaine action : bloc 3.
 
 ---
 
@@ -336,6 +339,7 @@ Prochaine action : bloc 2.
 - **Référentiel ALDO ancien.** Le tableau 2023 repose sur la couche communale de 2018 : une commune récemment fusionnée peut manquer ou porter un ancien code. Dans ce cas, un message clair doit s'afficher.
 - **Couverture géographique.** La table ALDO contient 94 départements : ni la Corse (2A, 2B), ni l'outre-mer (97, 98). Pour ces communes, l'outil ne trouvera pas de coefficients.
 - **Classes sans stock.** Eau (CS1.2.2), sols nus (CS1.2.1) et névés (CS1.2.3) n'ont aucune classe ALDO : leur surface apparaît en « non classé », à 0 tC.
+- **Aires planimétriques.** Les surfaces sont calculées sur le plan du SCR du fichier (Lambert-93), ce qui donne de 0,08 à 0,10 % de plus que l'aire ellipsoïdale `$area` de QGIS (610,36 ha contre 609,86 ha à Lacroix-Falgarde). Négligeable pour le carbone ; pour comparer avec QGIS, utiliser `area($geometry)`.
 - **Prétraitement.** Un shapefile non découpé ou en degrés donne des résultats faux sans alerte (pas de contrôle en v1).
 - **Versionnement des données.** `donnees/brutes/` (environ 94 Mo, dont 24 Mo pour l'Excel) n'est pas versionné (`.gitignore`) : il faut le copier à part. À rouvrir si le dépôt doit être autonome. Les 3 CSV de `donnees/traitees/` (environ 3,4 Mo) sont versionnés.
 

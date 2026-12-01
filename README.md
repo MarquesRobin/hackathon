@@ -75,6 +75,7 @@ conda activate env_carbone
 python codes/outil_carbone/preparer_referentiels.py   # une seule fois : crée les 3 CSV de donnees/traitees/
 python codes/outil_carbone/main.py                    # interface (disponible à partir du bloc 3)
 python tests/verifier_calcul.py                       # vérifie le calcul (exemples à la main, comparaison avec ALDO)
+python tests/verifier_shapefile.py                    # vérifie la lecture des shapefiles (et montre un bilan 2019/2022)
 ```
 
 **Préparer le shapefile d'entrée** : l'outil ne vérifie pas le fichier, il doit donc être :
@@ -89,9 +90,18 @@ python tests/verifier_calcul.py                       # vérifie le calcul (exem
 2. Lancer **Diviser la couche vectorielle** (*Vecteur général*). Couche en entrée : le résultat de l'intersection. Champ d'identifiant unique : `insee`. **Type de fichier de sortie : shp** (le défaut est GeoPackage). Dossier de sortie : `donnees/traitees/ocsge_2019/`. Avec la case « Ajouter le préfixe du champ aux noms de fichiers » cochée, les fichiers s'appellent `insee_31004.shp`, `insee_31025.shp`...
 3. Recommencer avec l'OCS GE 2022, dans `donnees/traitees/ocsge_2022/`.
 
+Les mêmes étapes en une commande, sans ouvrir QGIS (le dossier de sortie doit être vide ou absent) :
+
+```bash
+./codes/decouper_ocsge_par_commune.sh \
+    donnees/brutes/OCSGENG_2019_Sicoval.shp \
+    donnees/brutes/communes_bdtopo_ca_du_sicoval.shp \
+    donnees/traitees/ocsge_2019
+```
+
 L'intersection découpe chaque polygone à la limite des communes et lui donne le champ `insee`. Ces dossiers ne sont pas versionnés (`.gitignore`).
 
-**Contrôle** (valeurs mesurées pour le Sicoval 2019, procédure testée en ligne de commande avec QGIS 3.44) : 36 fichiers, 30 125 polygones (29 271 avant découpe), 25 025,27 ha au total, identiques à l'OCS GE d'origine couple CS×US par couple.
+**Contrôle** (valeurs mesurées pour le Sicoval avec QGIS 3.44 en ligne de commande) : 36 fichiers par année, 30 125 polygones en 2019 (29 271 avant découpe) et 30 830 en 2022 (29 971 avant), 25 025,27 ha au total chaque année, identiques à l'OCS GE d'origine couple CS×US par couple.
 
 ## Structure du projet
 
@@ -103,9 +113,10 @@ hackathon/
 ├── MEMOIRE_VIVE.md
 ├── codes/            # scripts du projet
 │   ├── proteger_donnees.sh
+│   ├── decouper_ocsge_par_commune.sh   # un shapefile OCS GE par commune (QGIS en ligne de commande)
 │   └── outil_carbone/    # l'outil Python : main.py et petits modules
 ├── docs/             # cahier des charges, dictionnaire des classes, nomenclature OCS GE, styles QGIS
-├── tests/            # vérification du calcul (verifier_calcul.py)
+├── tests/            # vérifications du calcul et de la lecture des shapefiles
 ├── donnees/
 │   ├── brutes/       # données d'origine, jamais modifiées
 │   └── traitees/     # référentiels CSV et données produites par les traitements
@@ -140,6 +151,8 @@ hackathon/
 
 - La table ALDO 2023 repose sur la couche communale de 2018 : une commune récemment fusionnée peut manquer.
 - La table ALDO contient 94 départements : ni la Corse, ni l'outre-mer.
+- Sans `conda activate env_carbone`, GDAL ne trouve pas les données de PROJ (erreur « proj_identify »). `source_shapefile.py` les indique lui-même, mais il vaut mieux activer l'environnement.
+- Les surfaces sont calculées sur le plan Lambert-93 : elles dépassent de 0,08 à 0,10 % l'aire ellipsoïdale `$area` de QGIS. Pour comparer avec QGIS, utiliser `area($geometry)`.
 - Les noms de colonnes diffèrent entre la table CS×US (points et suffixe `.1`) et la feuille des stocks (espaces et suffixe `-1`) ; un dictionnaire des classes fait le lien.
 - Les valeurs de la feuille des stocks sont stockées en texte dans l'Excel : conversion nécessaire.
 - 724 polygones OCS GE (2,4 %) chevauchent plusieurs communes mais couvrent 48,7 % de la surface : on découpe l'OCS GE par la commune au lieu de faire une jointure par localisation.
@@ -150,7 +163,7 @@ hackathon/
 - [x] Cahier des charges
 - [x] Bloc 0 : environnement et référentiels
 - [x] Bloc 1 : cœur de calcul
-- [ ] Bloc 2 : lecture du shapefile
+- [x] Bloc 2 : lecture du shapefile
 - [ ] Bloc 3 : interface d'entrée
 - [ ] Bloc 4 : résultats, graphiques et exports
 - [ ] Bloc 5 : finitions et documentation

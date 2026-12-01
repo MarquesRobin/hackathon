@@ -25,7 +25,7 @@ Voir `~/documents/CLAUDE.md`. Préfixe todo : `[PROJETS]`. À lire en début de 
 
 ## Lancer le projet
 
-Les blocs 0 (environnement et référentiels) et 1 (cœur de calcul) sont terminés. `main.py` n'existe pas encore : l'outil se construit bloc par bloc (voir le plan de réalisation du cahier des charges). Commandes :
+Les blocs 0 (environnement et référentiels), 1 (cœur de calcul) et 2 (lecture du shapefile) sont terminés. `main.py` n'existe pas encore : l'outil se construit bloc par bloc (voir le plan de réalisation du cahier des charges). Commandes :
 
 ```bash
 # Préparer les référentiels, une seule fois (bloc 0)
@@ -34,6 +34,9 @@ python codes/outil_carbone/preparer_referentiels.py
 
 # Vérifier le calcul (exemples à la main, comparaison avec ALDO)
 python tests/verifier_calcul.py
+
+# Vérifier la lecture des shapefiles (demande ocsge_2019/ et ocsge_2022/ dans donnees/traitees/)
+python tests/verifier_shapefile.py
 
 # Lancer l'outil (à partir du bloc 3)
 python codes/outil_carbone/main.py
@@ -59,9 +62,10 @@ hackathon/
 ├── projet.qgz
 ├── codes/
 │   ├── proteger_donnees.sh
+│   ├── decouper_ocsge_par_commune.sh   # un shapefile OCS GE par commune
 │   └── outil_carbone/        # l'outil Python (main.py + petits modules)
 ├── docs/                     # cahier des charges, dictionnaire des classes, documentation OCS GE, styles
-├── tests/                    # verifier_calcul.py
+├── tests/                    # verifier_calcul.py, verifier_shapefile.py
 ├── donnees/
 │   ├── brutes/               # jamais modifiées
 │   └── traitees/             # référentiels CSV et données produites
