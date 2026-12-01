@@ -74,13 +74,24 @@ Outil carbone :
 conda activate env_carbone
 python codes/outil_carbone/preparer_referentiels.py   # une seule fois : crée les 3 CSV de donnees/traitees/
 python codes/outil_carbone/main.py                    # interface (disponible à partir du bloc 3)
+python tests/verifier_calcul.py                       # vérifie le calcul (exemples à la main, comparaison avec ALDO)
 ```
 
 **Préparer le shapefile d'entrée** : l'outil ne vérifie pas le fichier, il doit donc être :
 
-- **découpé** sur une seule commune avec « Découper » dans QGIS (pas « Extraire par localisation ») ;
+- **découpé** sur une seule commune (pas « Extraire par localisation » : les polygones qui dépassent de la commune seraient gardés en entier) ;
 - dans un **SCR projeté en mètres** (Lambert-93, EPSG:2154 en métropole) ;
 - muni des champs `CODE_CS` et `CODE_US` de l'OCS GE.
+
+**Un shapefile par commune pour tout un territoire** (exemple du Sicoval, à refaire pour chaque année) :
+
+1. Dans la boîte à outils de traitement de QGIS, lancer **Intersection** (*Superposition de vecteurs*). Couche en entrée : l'OCS GE (`OCSGENG_2019_Sicoval`). Couche de superposition : les communes (`communes_bdtopo_ca_du_sicoval`). Champs de superposition à conserver : `insee` et `lib_com` seulement. Laisser la sortie en couche temporaire.
+2. Lancer **Diviser la couche vectorielle** (*Vecteur général*). Couche en entrée : le résultat de l'intersection. Champ d'identifiant unique : `insee`. **Type de fichier de sortie : shp** (le défaut est GeoPackage). Dossier de sortie : `donnees/traitees/ocsge_2019/`. Avec la case « Ajouter le préfixe du champ aux noms de fichiers » cochée, les fichiers s'appellent `insee_31004.shp`, `insee_31025.shp`...
+3. Recommencer avec l'OCS GE 2022, dans `donnees/traitees/ocsge_2022/`.
+
+L'intersection découpe chaque polygone à la limite des communes et lui donne le champ `insee`. Ces dossiers ne sont pas versionnés (`.gitignore`).
+
+**Contrôle** (valeurs mesurées pour le Sicoval 2019, procédure testée en ligne de commande avec QGIS 3.44) : 36 fichiers, 30 125 polygones (29 271 avant découpe), 25 025,27 ha au total, identiques à l'OCS GE d'origine couple CS×US par couple.
 
 ## Structure du projet
 
@@ -93,7 +104,8 @@ hackathon/
 ├── codes/            # scripts du projet
 │   ├── proteger_donnees.sh
 │   └── outil_carbone/    # l'outil Python : main.py et petits modules
-├── docs/             # cahier des charges, nomenclature OCS GE, styles QGIS
+├── docs/             # cahier des charges, dictionnaire des classes, nomenclature OCS GE, styles QGIS
+├── tests/            # vérification du calcul (verifier_calcul.py)
 ├── donnees/
 │   ├── brutes/       # données d'origine, jamais modifiées
 │   └── traitees/     # référentiels CSV et données produites par les traitements
@@ -137,7 +149,7 @@ hackathon/
 
 - [x] Cahier des charges
 - [x] Bloc 0 : environnement et référentiels
-- [ ] Bloc 1 : cœur de calcul
+- [x] Bloc 1 : cœur de calcul
 - [ ] Bloc 2 : lecture du shapefile
 - [ ] Bloc 3 : interface d'entrée
 - [ ] Bloc 4 : résultats, graphiques et exports

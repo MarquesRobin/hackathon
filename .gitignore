@@ -8,3 +8,6 @@ __pycache__/
 # Données brutes (environ 94 Mo) : non versionnées pour l'instant, à copier à part.
 # Pour les versionner plus tard, retirer la ligne ci-dessous.
 donnees/brutes/
+
+# Shapefiles OCS GE découpés par commune (dérivés des données brutes, une soixantaine de Mo)
+donnees/traitees/ocsge_*/

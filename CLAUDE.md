@@ -25,12 +25,15 @@ Voir `~/documents/CLAUDE.md`. Préfixe todo : `[PROJETS]`. À lire en début de 
 
 ## Lancer le projet
 
-Le bloc 0 est terminé (environnement et référentiels). `main.py` n'existe pas encore : l'outil se construit bloc par bloc (voir le plan de réalisation du cahier des charges). Commandes :
+Les blocs 0 (environnement et référentiels) et 1 (cœur de calcul) sont terminés. `main.py` n'existe pas encore : l'outil se construit bloc par bloc (voir le plan de réalisation du cahier des charges). Commandes :
 
 ```bash
 # Préparer les référentiels, une seule fois (bloc 0)
 conda activate env_carbone
 python codes/outil_carbone/preparer_referentiels.py
+
+# Vérifier le calcul (exemples à la main, comparaison avec ALDO)
+python tests/verifier_calcul.py
 
 # Lancer l'outil (à partir du bloc 3)
 python codes/outil_carbone/main.py
@@ -57,7 +60,8 @@ hackathon/
 ├── codes/
 │   ├── proteger_donnees.sh
 │   └── outil_carbone/        # l'outil Python (main.py + petits modules)
-├── docs/                     # cahier des charges, documentation OCS GE, styles
+├── docs/                     # cahier des charges, dictionnaire des classes, documentation OCS GE, styles
+├── tests/                    # verifier_calcul.py
 ├── donnees/
 │   ├── brutes/               # jamais modifiées
 │   └── traitees/             # référentiels CSV et données produites

@@ -106,7 +106,7 @@ Les autres couches du projet (RPG, BD Forêt, zones U/AU, zones humides, `DIFF`,
 
 L'utilisateur fait ce prétraitement, l'outil ne le vérifie pas :
 
-- **Découpé** sur la commune avec « Découper » (*Clip* dans QGIS), pas avec « Extraire par localisation » : sinon on garde des polygones entiers qui dépassent de la commune.
+- **Découpé** sur la commune avec « Découper » (*Clip* dans QGIS), pas avec « Extraire par localisation » : sinon on garde des polygones entiers qui dépassent de la commune. Pour produire un fichier par commune sur tout un territoire, la procédure Intersection puis « Diviser la couche vectorielle » est décrite dans le README.
 - **SCR projeté en mètres** (Lambert-93, EPSG:2154 pour la métropole). Les surfaces sont recalculées par l'outil à partir de la géométrie.
 - Champs `CODE_CS` et `CODE_US` (nomenclature OCS GE). Leurs noms sont réglés dans `config.py`.
 
@@ -206,7 +206,10 @@ hackathon/
 │       ├── interface_entree.py
 │       └── interface_resultats.py
 ├── docs/
-│   └── cahier_des_charges.md
+│   ├── cahier_des_charges.md
+│   └── dictionnaire_classes.md
+├── tests/
+│   └── verifier_calcul.py       # exemples à la main + comparaison avec ALDO
 ├── donnees/
 │   ├── brutes/
 │   └── traitees/                # les 3 CSV de référentiel
@@ -221,11 +224,11 @@ L'outil est un petit programme dans `codes/outil_carbone/`. Seul `preparer_refer
 |---|---|---|
 | `main.py` | Une vingtaine de lignes : vérifie que les CSV existent, les charge, ouvre la fenêtre. Aucune logique. | `referentiels`, `interface_principale` |
 | `config.py` | Chemins du projet, noms des champs du shapefile (`CODE_CS`, `CODE_US`), classes exclues, conversion m² vers ha, couleurs des classes. | rien |
-| `structures.py` | Les objets qui circulent entre les blocs : `Etat`, `LigneBilan`, `Bilan`, `Ecart`. | rien |
+| `structures.py` | Les objets qui circulent entre les fichiers : `Classe`, `Commune`, `Coefficient`, `Etat`, `LigneBilan`, `Bilan`, `LigneEcart`, `Ecart`. | rien |
 | `preparer_referentiels.py` | À lancer une fois. Lit l'Excel et écrit les 3 CSV ; normalise les noms ; somme les biomasses des forêts ; affiche un résumé de contrôle. À relancer si ALDO publie une nouvelle version. | `openpyxl`, `config` |
-| `referentiels.py` | À chaque lancement : lit les CSV et fournit la liste des communes, la table CS×US et les coefficients d'une commune. | `config`, `structures` |
+| `referentiels.py` | À chaque lancement, la classe `Referentiels` lit les CSV et fournit les classes, la table CS×US, la liste des communes et `coefficients_de(insee)`. Lève `CommuneIntrouvable` si la commune est absente. | `config`, `structures` |
 | `source_shapefile.py` | Ouvre un shapefile, calcule l'aire de chaque polygone, regroupe par couple CS/US, passe aux classes ALDO, renvoie un `Etat`. | GDAL, `referentiels`, `structures` |
-| `calcul.py` | Le seul endroit où se trouvent les formules : `calculer_bilan(etat, coefficients)` et `comparer(bilan_a, bilan_b)`. Ne lit aucun fichier et ne connaît pas la fenêtre ; testable dans un terminal. | `structures` |
+| `calcul.py` | Le seul endroit où se trouvent les formules : `calculer_bilan(etat, coefficients, classes)` et `comparer(bilan_a, bilan_b)`. Ne lit aucun fichier et ne connaît pas la fenêtre ; testable dans un terminal. | `config`, `structures` |
 | `graphiques.py` | Fonctions qui renvoient des figures matplotlib, sans fenêtre. | matplotlib, `structures` |
 | `export.py` | Tableau en CSV, figures en PNG. | `structures` |
 | `interface_principale.py` | Fenêtre, menu, onglets, enchaînement des écrans. | PyQt5 |
@@ -237,12 +240,17 @@ Règle : l'interface ne calcule rien et le calcul ne dessine rien. On peut ainsi
 ### Objets échangés
 
 ```
-Etat        nom ("2019"), commune_insee, commune_nom,
-            surfaces_ha {code_classe: ha}, non_classe_ha, source ("shapefile" ou "saisie")
-LigneBilan  classe, surface_ha, sol_tc_ha, biomasse_tc_ha,
-            stock_sol_tc, stock_biomasse_tc, stock_total_tc, part_surface, part_stock
-Bilan       etat, lignes, surface_totale_ha, stock_total_tc, stock_moyen_tc_ha
-Ecart       bilan_a, bilan_b, delta_surface_ha et delta_stock_tc par classe, delta_total_tc
+Classe       code, libelle                          (référentiel)
+Commune      insee, nom                             (référentiel)
+Coefficient  sol, biomasse, total                   (tC/ha, pour une classe et une commune)
+Etat         nom ("2019"), commune_insee, commune_nom,
+             surfaces_ha {code_classe: ha}, non_classe_ha, source ("shapefile" ou "saisie")
+LigneBilan   classe, libelle, surface_ha, sol_tc_ha, biomasse_tc_ha,
+             stock_sol_tc, stock_biomasse_tc, stock_total_tc, part_surface, part_stock
+Bilan        etat, lignes (12 classes puis non_classe), surface_totale_ha,
+             stock_sol_tc, stock_biomasse_tc, stock_total_tc, stock_moyen_tc_ha
+LigneEcart   classe, libelle, delta_surface_ha, delta_stock_tc
+Ecart        bilan_a, bilan_b, lignes, delta_surface_totale_ha, delta_stock_total_tc   (B moins A)
 ```
 
 ### Flux de données
@@ -304,13 +312,18 @@ On code bloc par bloc ; chaque bloc se termine par une validation de Robin avant
 | Bloc | Contenu | Terminé quand |
 |---|---|---|
 | 0. Mise en place et référentiels | `environment.yml` et env `env_carbone` ; `config.py` ; `preparer_referentiels.py` ; les 3 CSV ; `docs/dictionnaire_classes.md` | Le résumé affiche 34 706 communes et 12 classes ; deux communes (dont Espanès) vérifiées à la main contre l'Excel. |
-| 1. Cœur de calcul | `structures.py`, `referentiels.py`, `calcul.py` | Dans un terminal, le bilan d'un `Etat` saisi à la main est juste ; avec les surfaces ALDO d'une commune, on retrouve les `stock_total_tC` ALDO des 10 classes qui suivent la formule. |
+| 1. Cœur de calcul | `structures.py`, `referentiels.py`, `calcul.py`, `tests/verifier_calcul.py` | Dans un terminal, le bilan d'un `Etat` saisi à la main est juste ; avec les surfaces ALDO d'une commune, on retrouve les `stock_total_tC` ALDO des 10 classes qui suivent la formule. |
 | 2. Lecture du shapefile | `source_shapefile.py` | Sur le shapefile 2019 découpé sur une commune de test, les surfaces par classe égalent les statistiques par catégories de QGIS et le total égale la surface de la commune. |
 | 3. Interface d'entrée | `main.py`, `interface_principale.py`, `interface_entree.py` | On choisit la commune, on charge un shapefile, on corrige la grille, on lance le calcul et on obtient le bilan (affichage provisoire). |
 | 4. Résultats | `graphiques.py`, `interface_resultats.py`, `export.py` | Tableau, trois graphiques et exports fonctionnent, avec un et deux états. |
 | 5. Finitions | Mode d'emploi dans le README, prétraitement QGIS pas à pas, documentation des classes présentes ou absentes, aperçu du README | Une personne extérieure peut installer et utiliser l'outil avec le README seul. |
 
-**Avancement** : bloc 0 terminé le 1er décembre 2026 (34 706 communes et 12 classes ; quatre communes, dont Espanès, comparées case par case à l'Excel sans aucun écart). Prochaine action : bloc 1.
+**Avancement** :
+
+- Bloc 0 terminé le 1er décembre 2026 : 34 706 communes et 12 classes ; quatre communes, dont Espanès, comparées case par case à l'Excel sans aucun écart.
+- Bloc 1 terminé le 1er décembre 2026 : exemples calculés à la main justes (Ayguesvives, Espanès) ; avec les surfaces ALDO des 34 706 communes, on retrouve les `stock_total_tC` ALDO des 10 classes comparables, à 0,003 tC près au maximum (forêts).
+
+Prochaine action : bloc 2.
 
 ---
 

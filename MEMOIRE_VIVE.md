@@ -24,14 +24,14 @@ tags:
 - Décisions prises avec Robin : deux états maximum (2019 et 2022), pas de carte, pas de haies ni de tCO₂e en v1, couche `DIFF` et zones AU hors outil, PyQt5, environnement conda dédié.
 - Création de `docs/cahier_des_charges.md`, `CLAUDE.md`, `MEMOIRE_VIVE.md`, remplissage du `README.md`, ajout d'un `.gitignore` et `git init` (aucun commit).
 - **Bloc 0 terminé** : `environment.yml` et env conda `env_carbone` créé (python 3.11.18, GDAL 3.13.3, PyQt5 5.15.11, matplotlib 3.11.2, openpyxl 3.1.5), `config.py`, `preparer_referentiels.py`, les 3 CSV de `donnees/traitees/` (34 706 communes, 12 classes, 280 couples CS×US dont 135 rattachés à une classe) et `docs/dictionnaire_classes.md`. Quatre communes (Espanès, Ayguesvives, Ayse, L'Abergement-Clémenciat) comparées case par case à l'Excel : 0 écart. Résultats identiques avec le Python de conda base et avec `env_carbone`.
+- **Bloc 1 terminé** : `structures.py`, `referentiels.py` (classe `Referentiels`, exception `CommuneIntrouvable`), `calcul.py` (`calculer_bilan`, `comparer`) et `tests/verifier_calcul.py`. 27 contrôles OK : exemples à la main (Ayguesvives, Espanès, écart entre deux états, cas d'erreur) et, avec les surfaces ALDO des 34 706 communes, les `stock_total_tC` ALDO retrouvés sur 10 classes, écart maximum 0,003 tC (forêts).
 - Premier commit (bloc 0). `donnees/brutes/` (94 Mo) est ignoré par `.gitignore` pour l'instant : choix par défaut réversible, à confirmer par Robin.
 - Constat : la table ALDO contient 94 départements, sans Corse ni outre-mer. L'outil couvre donc la France métropolitaine hors Corse (cahier des charges, README et dictionnaire mis à jour).
 
 **Prochaine fois**
-- Bloc 1 : `structures.py`, `referentiels.py`, `calcul.py`. Terminé quand le bilan d'un `Etat` saisi à la main est juste et que, avec les surfaces ALDO d'une commune, on retrouve les `stock_total_tC` ALDO des 10 classes qui suivent la formule.
-- Bloc 2 (à anticiper) : appeler `ogr.UseExceptions()` dans `source_shapefile.py`, GDAL 3.13 affiche un avertissement sinon.
+- Bloc 2 : `source_shapefile.py` (shapefile découpé sur une commune vers un `Etat`). Appeler `ogr.UseExceptions()` (GDAL 3.13 affiche un avertissement sinon) et garder une variable pour le jeu de données GDAL tant qu'on lit la couche : `ogr.Open(...).GetLayer()` sans variable fait planter Python (segfault constaté). Terminé quand les surfaces par classe égalent les statistiques par catégories de QGIS et que le total égale la surface de la commune découpée.
 - Bloc 3 (à anticiper) : sous Wayland, Qt peut demander `QT_QPA_PLATFORM=xcb` si la fenêtre ne s'ouvre pas.
-- Robin : découper l'OCS GE 2019 sur une commune de test avec « Découper » dans QGIS (de préférence avec un peu de forêt et un peu d'eau).
+- Robin : produire dans QGIS un shapefile OCS GE par commune, pour 2019 puis 2022 (Intersection avec les communes, puis « Diviser la couche vectorielle » sur `insee`), dans `donnees/traitees/ocsge_2019/` et `ocsge_2022/`. Nécessaire pour le bloc 2 ; procédure dans le README.
 - Vérifier que `hackathon` apparaît dans `outils/references/architecture.md` (absent à ce jour).
 
 ---
