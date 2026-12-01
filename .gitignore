@@ -1,0 +1,10 @@
+# Python
+__pycache__/
+*.pyc
+
+# Secrets et environnements locaux
+.env
+
+# Données brutes (environ 94 Mo) : non versionnées pour l'instant, à copier à part.
+# Pour les versionner plus tard, retirer la ligne ci-dessous.
+donnees/brutes/

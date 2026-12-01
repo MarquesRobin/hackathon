@@ -1,0 +1,17 @@
+# Environnement conda de l'outil carbone des sols.
+#
+#   Création   : conda env create -f environment.yml
+#   Activation : conda activate env_carbone
+#   Mise à jour : conda env update -f environment.yml --prune
+#   Testé le 2026-12-01 : python 3.11.18, GDAL 3.13.3, PyQt5 5.15.11,
+#   matplotlib 3.11.2, openpyxl 3.1.5.
+name: env_carbone
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.11
+  - gdal          # lecture des shapefiles et calcul des aires (module osgeo)
+  - pyqt=5        # interface graphique
+  - matplotlib    # graphiques
+  - openpyxl      # lecture de l'Excel ALDO (uniquement preparer_referentiels.py)
