@@ -20,7 +20,7 @@ Outil Python qui calcule et présente le bilan carbone du sol d'une commune à p
 
 L'AUAT veut une vision infracommunale des stocks de carbone du sol du Sicoval en 2019 et 2022, au-delà des chiffres communaux de l'outil ALDO (ADEME). Ce dépôt réunit les données de travail, un projet QGIS et le développement d'un outil Python. À partir d'un shapefile OCS GE découpé sur une commune, ou de surfaces saisies à la main, l'outil multiplie les surfaces par les stocks de référence ALDO de la commune, puis présente le bilan en tableau et en graphiques. Il fonctionne pour toute commune du référentiel ALDO (France métropolitaine hors Corse) et compare deux états, par exemple 2019 et 2022.
 
-**État du projet** : en conception. Le cahier des charges est écrit (`docs/cahier_des_charges.md`) ; l'outil sera codé bloc par bloc.
+**État du projet** : en développement, bloc par bloc (voir la feuille de route). L'écran d'entrée et le calcul fonctionnent ; les graphiques et les exports arrivent au bloc 4. Cahier des charges : `docs/cahier_des_charges.md`.
 
 ## Fonctionnalités
 
@@ -73,9 +73,10 @@ Outil carbone :
 ```bash
 conda activate env_carbone
 python codes/outil_carbone/preparer_referentiels.py   # une seule fois : crée les 3 CSV de donnees/traitees/
-python codes/outil_carbone/main.py                    # interface (disponible à partir du bloc 3)
+python codes/outil_carbone/main.py                    # ouvre l'interface
 python tests/verifier_calcul.py                       # vérifie le calcul (exemples à la main, comparaison avec ALDO)
 python tests/verifier_shapefile.py                    # vérifie la lecture des shapefiles (et montre un bilan 2019/2022)
+python tests/verifier_interface.py                    # vérifie la fenêtre (pilotée hors écran)
 ```
 
 **Préparer le shapefile d'entrée** : l'outil ne vérifie pas le fichier, il doit donc être :
@@ -164,7 +165,7 @@ hackathon/
 - [x] Bloc 0 : environnement et référentiels
 - [x] Bloc 1 : cœur de calcul
 - [x] Bloc 2 : lecture du shapefile
-- [ ] Bloc 3 : interface d'entrée
+- [x] Bloc 3 : interface d'entrée
 - [ ] Bloc 4 : résultats, graphiques et exports
 - [ ] Bloc 5 : finitions et documentation
 

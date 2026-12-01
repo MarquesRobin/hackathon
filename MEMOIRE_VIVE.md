@@ -18,14 +18,16 @@ tags:
 ## Session du 2026-12-02
 
 **Réalisé**
-- Commit du bloc 1 (871407c).
+- Commits du bloc 1 (871407c) et du bloc 2 (d390d1b).
 - Procédure « un shapefile OCS GE par commune » : Intersection avec les communes, puis Diviser la couche vectorielle sur `insee`. Testée en ligne de commande (QGIS 3.44), documentée dans le README, et script `codes/decouper_ocsge_par_commune.sh`.
 - Dossiers `donnees/traitees/ocsge_2019/` et `ocsge_2022/` produits par ce script : 36 shapefiles `insee_<code>.shp` chacun, 30 125 et 30 830 polygones, 25 025,27 ha, surfaces identiques à l'OCS d'origine couple CS×US par couple. Dossiers non versionnés.
 - **Bloc 2 terminé** : `source_shapefile.py` (`lire_shapefile`) et `tests/verifier_shapefile.py`. Un shapefile fabriqué aux surfaces connues (trou, multipolygone, eau, couple inconnu) est lu juste ; les 72 shapefiles par commune égalent une requête SQL de GDAL (écart 4e-10 ha) et la surface de leur commune. Démonstration sur Lacroix-Falgarde (31259) : 39 659,5 tC en 2019, 39 599,4 tC en 2022, soit -60,1 tC (imperméabilisé +3,25 ha, cultures -2,33 ha).
 - Deux pièges relevés : (1) sans `conda activate env_carbone`, GDAL ne trouve pas PROJ ; `source_shapefile.py` renseigne `PROJ_DATA` lui-même. (2) Les aires de l'outil sont planimétriques (Lambert-93) et dépassent de 0,08 à 0,10 % l'aire ellipsoïdale `$area` de QGIS : pour comparer avec QGIS, utiliser `area($geometry)`.
+- **Bloc 3 terminé** (validé par Robin sur son bureau : « l'outil est trop bien ») : `interface_entree.py` (`SelecteurCommune` avec recherche sans accents par nom ou code INSEE, `PanneauEtat`, `EcranEntree`), `interface_principale.py` (fenêtre à deux onglets, texte de résultats provisoire), `main.py` et `tests/verifier_interface.py`. La fenêtre pilotée hors écran passe 32 contrôles : parcours complet à Lacroix-Falgarde (deux shapefiles, grille corrigée, écart de -60,1 tC), saisie à la main avec un seul état (7 095,5 tC à Ayguesvives), messages d'erreur. Captures hors écran relues : mise en page correcte, bouton « Calculer le bilan » toujours visible, texte aligné. `main.py` tourne hors écran sans planter.
+- Choix de conception : surfaces de la grille arrondies à 0,0001 ha ; l'état 2 s'active par la case de son titre ; une police à chasse fixe est demandée explicitement (celle du système n'en est pas une dans Qt hors écran).
 
 **Prochaine fois**
-- Bloc 3 : `main.py`, `interface_principale.py`, `interface_entree.py` (commune avec recherche, un ou deux états, shapefile ou saisie, grille éditable, calcul du bilan avec affichage provisoire). Sous Wayland, Qt peut demander `QT_QPA_PLATFORM=xcb` si la fenêtre ne s'ouvre pas.
+- Bloc 4 : `graphiques.py`, `interface_resultats.py` (tableau, trois graphiques, exports), `export.py`. Lire d'abord `outils/references/charte_graphique.md`.
 - Vérifier que `hackathon` apparaît dans `outils/references/architecture.md` (absent à ce jour).
 
 ---

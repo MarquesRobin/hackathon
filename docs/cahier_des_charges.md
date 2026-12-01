@@ -211,7 +211,8 @@ hackathon/
 │   └── dictionnaire_classes.md
 ├── tests/
 │   ├── verifier_calcul.py       # exemples à la main + comparaison avec ALDO
-│   └── verifier_shapefile.py    # lecture des shapefiles (fabriqué + 72 fichiers par commune)
+│   ├── verifier_shapefile.py    # lecture des shapefiles (fabriqué + 72 fichiers par commune)
+│   └── verifier_interface.py    # fenêtre pilotée hors écran (recherche, parcours, saisie, erreurs)
 ├── donnees/
 │   ├── brutes/
 │   └── traitees/                # les 3 CSV de référentiel
@@ -224,7 +225,7 @@ L'outil est un petit programme dans `codes/outil_carbone/`. Seul `preparer_refer
 
 | Fichier | Rôle | Dépend de |
 |---|---|---|
-| `main.py` | Une vingtaine de lignes : vérifie que les CSV existent, les charge, ouvre la fenêtre. Aucune logique. | `referentiels`, `interface_principale` |
+| `main.py` | Une trentaine de lignes : crée l'application, charge les `Referentiels` (message clair si les CSV manquent), ouvre la fenêtre. Aucune logique. | `referentiels`, `interface_principale` |
 | `config.py` | Chemins du projet, noms des champs du shapefile (`CODE_CS`, `CODE_US`), classes exclues, conversion m² vers ha, couleurs des classes. | rien |
 | `structures.py` | Les objets qui circulent entre les fichiers : `Classe`, `Commune`, `Coefficient`, `Etat`, `LigneBilan`, `Bilan`, `LigneEcart`, `Ecart`. | rien |
 | `preparer_referentiels.py` | À lancer une fois. Lit l'Excel et écrit les 3 CSV ; normalise les noms ; somme les biomasses des forêts ; affiche un résumé de contrôle. À relancer si ALDO publie une nouvelle version. | `openpyxl`, `config` |
@@ -233,8 +234,8 @@ L'outil est un petit programme dans `codes/outil_carbone/`. Seul `preparer_refer
 | `calcul.py` | Le seul endroit où se trouvent les formules : `calculer_bilan(etat, coefficients, classes)` et `comparer(bilan_a, bilan_b)`. Ne lit aucun fichier et ne connaît pas la fenêtre ; testable dans un terminal. | `config`, `structures` |
 | `graphiques.py` | Fonctions qui renvoient des figures matplotlib, sans fenêtre. | matplotlib, `structures` |
 | `export.py` | Tableau en CSV, figures en PNG. | `structures` |
-| `interface_principale.py` | Fenêtre, menu, onglets, enchaînement des écrans. | PyQt5 |
-| `interface_entree.py` | Bloc 1 : commune, shapefile, grille de surfaces, boutons. | PyQt5, `source_shapefile` |
+| `interface_principale.py` | Fenêtre à deux onglets. Au clic sur « Calculer le bilan » : récupère les états, appelle `calcul.py`, affiche le résultat (texte provisoire en attendant `interface_resultats.py`) et garde `bilans` et `ecart` pour les graphiques. | PyQt5, `calcul`, `interface_entree`, `referentiels` |
+| `interface_entree.py` | `SelecteurCommune` (recherche par nom ou code INSEE, sans accents), `PanneauEtat` (shapefile, « Calculer les surfaces », grille modifiable) et `EcranEntree` (commune, deux états, bouton « Calculer le bilan »). | PyQt5, `source_shapefile`, `structures` |
 | `interface_resultats.py` | Bloc 3 : tableau, graphiques intégrés, boutons d'export. | PyQt5, `graphiques`, `export` |
 
 Règle : l'interface ne calcule rien et le calcul ne dessine rien. On peut ainsi changer de bibliothèque d'interface sans toucher à `calcul.py`.
@@ -278,24 +279,27 @@ saisie à la main -----------------^
 
 ```
 +----------------------------------------------------------------+
-| Commune : [ Toulouse (31555)                          v ]      |
-+----------------------------------------------------------------+
 | [ Entrée ]  [ Résultats ]                                       |
++----------------------------------------------------------------+
+| Commune                                                         |
+| [ Lacroix-Falgarde (31259)                                    ] |
+| Commune choisie : Lacroix-Falgarde (code INSEE 31259)           |
 |                                                                 |
-| État 1 : nom [ 2019 ]               État 2 (facultatif) : [ 2022 ]
-| [Choisir un shapefile…]             [Choisir un shapefile…]     |
-| [Calculer les surfaces]             [Calculer les surfaces]     |
-|                                                                 |
-| classe               surface (ha)   classe               surface (ha)
-| cultures             [      ]       cultures             [      ]
-| prairie_herbacee     [      ]       prairie_herbacee     [      ]
+| État 1                              [x] État 2 (facultatif)     |
+| Nom de l'état : [ 2019 ]            Nom de l'état : [ 2022 ]    |
+| [Choisir un shapefile…] fichier     [Choisir un shapefile…] fichier
+| [Calculer les surfaces] [Vider]     [Calculer les surfaces] [Vider]
+| Classe              Surface         Classe              Surface |
+| Cultures        331,6414 ha         Cultures        329,3072 ha |
 | ... (12 classes)                    ...                         |
-| eau / non classé      (lecture)     eau / non classé      (lecture)
-| total                                total                       |
+| Eau et non classé  11,7466 ha       Eau et non classé  11,7466 ha
+| Total             610,3620 ha       Total             610,3620 ha
 |                                                                 |
-|                    [ Calculer le bilan ]                        |
+|                    [ Calculer le bilan ]   (toujours visible)   |
 +----------------------------------------------------------------+
 ```
+
+Écran d'entrée : la commune se cherche par son nom ou son code INSEE, avec ou sans accents ; le contenu défile sur un petit écran, le bouton « Calculer le bilan » reste visible. Les surfaces sont en hectares, arrondies à 0,0001 ha (1 m²). La ligne « Eau et non classé » et le total ne se modifient pas. L'état 2 s'active en cochant sa case.
 
 Onglet « Résultats » : le tableau du bilan (surface, tC/ha, stock sol, stock biomasse, stock total, part du total), puis trois graphiques :
 
@@ -316,7 +320,7 @@ On code bloc par bloc ; chaque bloc se termine par une validation de Robin avant
 | 0. Mise en place et référentiels | `environment.yml` et env `env_carbone` ; `config.py` ; `preparer_referentiels.py` ; les 3 CSV ; `docs/dictionnaire_classes.md` | Le résumé affiche 34 706 communes et 12 classes ; deux communes (dont Espanès) vérifiées à la main contre l'Excel. |
 | 1. Cœur de calcul | `structures.py`, `referentiels.py`, `calcul.py`, `tests/verifier_calcul.py` | Dans un terminal, le bilan d'un `Etat` saisi à la main est juste ; avec les surfaces ALDO d'une commune, on retrouve les `stock_total_tC` ALDO des 10 classes qui suivent la formule. |
 | 2. Lecture du shapefile | `source_shapefile.py`, `tests/verifier_shapefile.py` | Sur les 72 shapefiles par commune (2019 et 2022), les surfaces par classe égalent une requête SQL de GDAL et le total égale la surface de la commune ; démonstration sur Lacroix-Falgarde. |
-| 3. Interface d'entrée | `main.py`, `interface_principale.py`, `interface_entree.py` | On choisit la commune, on charge un shapefile, on corrige la grille, on lance le calcul et on obtient le bilan (affichage provisoire). |
+| 3. Interface d'entrée | `main.py`, `interface_principale.py`, `interface_entree.py`, `tests/verifier_interface.py` | On choisit la commune, on charge un shapefile, on corrige la grille, on lance le calcul et on obtient le bilan (affichage provisoire). |
 | 4. Résultats | `graphiques.py`, `interface_resultats.py`, `export.py` | Tableau, trois graphiques et exports fonctionnent, avec un et deux états. |
 | 5. Finitions | Mode d'emploi dans le README, prétraitement QGIS pas à pas, documentation des classes présentes ou absentes, aperçu du README | Une personne extérieure peut installer et utiliser l'outil avec le README seul. |
 
@@ -325,8 +329,9 @@ On code bloc par bloc ; chaque bloc se termine par une validation de Robin avant
 - Bloc 0 terminé le 1er décembre 2026 : 34 706 communes et 12 classes ; quatre communes, dont Espanès, comparées case par case à l'Excel sans aucun écart.
 - Bloc 1 terminé le 1er décembre 2026 : exemples calculés à la main justes (Ayguesvives, Espanès) ; avec les surfaces ALDO des 34 706 communes, on retrouve les `stock_total_tC` ALDO des 10 classes comparables, à 0,003 tC près au maximum (forêts).
 - Bloc 2 terminé le 2 décembre 2026 : surfaces des 72 shapefiles par commune égales à une requête SQL de GDAL (écart de l'ordre de 10⁻¹⁰ ha) et à la surface de chaque commune ; shapefile fabriqué lu juste (polygone troué, multipolygone, couple inconnu).
+- Bloc 3 terminé le 2 décembre 2026 : la fenêtre, pilotée hors écran, passe le parcours complet (recherche de commune, deux shapefiles, correction de la grille, calcul, écart de -60,1 tC à Lacroix-Falgarde), la saisie à la main avec un seul état et les messages d'erreur. Essayé par Robin sur son bureau, qui valide l'outil.
 
-Prochaine action : bloc 3.
+Prochaine action : bloc 4.
 
 ---
 
