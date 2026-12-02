@@ -9,7 +9,7 @@ Formule (méthode ALDO) :
     stock d'une classe (tC) = surface (ha) × ( sol (tC/ha) + biomasse (tC/ha) )
     stock total (tC)        = somme des stocks de toutes les classes
 
-Exemple dans un terminal (depuis le dossier codes/outil_carbone/) :
+Exemple dans un terminal (depuis le dossier codes/outil_carbone_expert/) :
     from referentiels import Referentiels
     from structures import Etat
     from calcul import calculer_bilan

@@ -11,7 +11,7 @@ L'outil ne lit ensuite que ces CSV : c'est plus rapide, et openpyxl n'est plus n
 
 Lancement :
     conda activate env_carbone
-    python codes/outil_carbone/preparer_referentiels.py
+    python codes/outil_carbone_expert/preparer_referentiels.py
 """
 
 import csv

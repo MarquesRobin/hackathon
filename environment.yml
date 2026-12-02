@@ -1,4 +1,4 @@
-# Environnement conda de l'outil carbone des sols.
+# Environnement conda de l'outil carbone expert.
 #
 #   Création   : conda env create -f environment.yml
 #   Activation : conda activate env_carbone

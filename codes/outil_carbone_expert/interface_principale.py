@@ -18,11 +18,11 @@ from interface_entree import EcranEntree
 from interface_resultats import EcranResultats
 from referentiels import CommuneIntrouvable
 
-TITRE_FENETRE = "Outil carbone des sols"
+TITRE_FENETRE = "Outil carbone expert"
 
 
 class FenetrePrincipale(QMainWindow):
-    """Fenêtre de l'outil carbone des sols."""
+    """Fenêtre de l'outil carbone expert."""
 
     def __init__(self, referentiels):
         super().__init__()

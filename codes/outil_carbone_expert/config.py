@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-config.py — réglages de l'outil carbone des sols.
+config.py — réglages de l'outil carbone expert.
 
 Tout ce qui peut changer sans toucher à la logique est ici : chemins, noms
 des champs du shapefile, définition des classes de sol ALDO.
@@ -13,7 +13,7 @@ from pathlib import Path
 # 1. CHEMINS
 # ---------------------------------------------------------------------------
 # Les chemins sont déduits de l'emplacement de ce fichier (jamais écrits en dur) :
-#   <projet>/codes/outil_carbone/config.py  ->  le projet est 2 niveaux au-dessus.
+#   <projet>/codes/outil_carbone_expert/config.py  ->  le projet est 2 niveaux au-dessus.
 DOSSIER_OUTIL = Path(__file__).resolve().parent
 DOSSIER_PROJET = DOSSIER_OUTIL.parent.parent
 DOSSIER_BRUTES = DOSSIER_PROJET / "donnees" / "brutes"

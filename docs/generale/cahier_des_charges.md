@@ -1,5 +1,5 @@
 ---
-title: Cahier des charges — outil carbone des sols
+title: Cahier des charges — outil carbone expert
 author: Robin Marques
 date: 2026-12-01
 updated: 2026-12-02
@@ -12,9 +12,9 @@ tags:
   - python
   - cahier_des_charges
 ---
-# Cahier des charges — outil carbone des sols
+# Cahier des charges — outil carbone expert
 
-> Le but de ce document est de fixer ce que fait l'outil carbone des sols, comment il est découpé et dans quel ordre. Il contient le contexte, le périmètre de la v1, les données, la méthode de calcul, l'architecture des fichiers, l'interface, le plan de réalisation par blocs et les limites à connaître.
+> Le but de ce document est de fixer ce que fait l'outil carbone expert, comment il est découpé et dans quel ordre. Il contient le contexte, le périmètre de la v1, les données, la méthode de calcul, l'architecture des fichiers, l'interface, le plan de réalisation par blocs et les limites à connaître.
 
 ## Contexte
 
@@ -24,7 +24,7 @@ Pour préparer le diagnostic du PCAET du Sicoval, l'AUAT ne veut pas se reposer 
 2. simuler le stock si les zones AU ouvertes étaient urbanisées à 50, 70 ou 100 % ;
 3. rendre les résultats pédagogiques (infographie, webmapping, tableau de bord).
 
-L'outil décrit ici répond à une partie de cette demande : **calculer et présenter le bilan carbone d'un état d'occupation du sol sur une commune, et comparer deux états**. Il fonctionne pour toutes les communes du référentiel ALDO (France métropolitaine hors Corse), pas seulement pour le Sicoval. La cartographie, la préparation des scénarios AU et le webmapping restent hors de l'outil (voir plus bas).
+L'outil décrit ici répond à une partie de cette demande : **calculer et présenter le bilan carbone d'un état d'occupation du sol sur une commune, et comparer deux états**. Il fonctionne pour toutes les communes du référentiel ALDO (France métropolitaine hors Corse), pas seulement pour le Sicoval. La cartographie, la préparation des scénarios AU et le webmapping restent hors de l'outil (voir plus bas). Les autres projets du hackathon (FME, outil carbone public) sont présentés dans le README ; leur documentation est dans `docs/`.
 
 ---
 
@@ -115,7 +115,7 @@ Trois CSV dans `donnees/traitees/`, séparateur `;`, UTF-8, décimale `.` :
 
 | Fichier                       | Contenu                                                                                                                                                                                                     |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `classes_aldo.csv`          | Dictionnaire des classes : `code` ; `libelle` ; `statut` (retenue, exclue ou sans_stock) ; `nom_excel_stocks` ; `nom_table_cs_us` ; `colonnes_biomasse`. Voir `docs/dictionnaire_classes.md`. |
+| `classes_aldo.csv`          | Dictionnaire des classes : `code` ; `libelle` ; `statut` (retenue, exclue ou sans_stock) ; `nom_excel_stocks` ; `nom_table_cs_us` ; `colonnes_biomasse`. Voir `docs/outil_carbone_expert/dictionnaire_classes.md`. |
 | `correspondance_cs_us.csv`  | `cs` ; `us` ; `classe` (vide = non comptabilisé).                                                                                                                                                    |
 | `coefficients_communes.csv` | `insee` ; `nom` ; puis `<code>_sol` et `<code>_biomasse` pour chacune des 12 classes. Environ 3,4 Mo.                                                                                               |
 
@@ -138,7 +138,7 @@ Trois CSV dans `donnees/traitees/`, séparateur `;`, UTF-8, décimale `.` :
 
 Les noms de colonnes complets s'obtiennent en ajoutant `_sol_stock_de_reference_tC_ha-1` (Excel stocks) ou `_sol_stock_de_reference_tC_ha.1` (table CS×US). Les classes **zones humides** et **forêt peupleraie** existent dans l'Excel mais sont marquées « exclues ». Une ligne `non_classe` (eau, sols nus, névés, couples sans classe) complète la liste, à 0 tC/ha.
 
-Au Sicoval, 11 de ces 12 classes apparaissent (`prairie_arboree` est absente). Cela ne gêne pas le calcul (voir `docs/dictionnaire_classes.md`).
+Au Sicoval, 11 de ces 12 classes apparaissent (`prairie_arboree` est absente). Cela ne gêne pas le calcul (voir `docs/outil_carbone_expert/dictionnaire_classes.md`).
 
 ---
 
@@ -185,44 +185,45 @@ Sur tout le territoire, le sol varie par zone (une dizaine de valeurs par classe
 ```
 hackathon/
 ├── README.md
-├── CLAUDE.md
-├── MEMOIRE_VIVE.md
 ├── environment.yml              # environnement conda env_carbone
 ├── .gitignore
 ├── projet.qgz
 ├── codes/
-│   └── outil_carbone/
-│       ├── main.py
-│       ├── config.py
-│       ├── structures.py
-│       ├── formats.py
-│       ├── preparer_referentiels.py
-│       ├── referentiels.py
-│       ├── source_shapefile.py
-│       ├── calcul.py
-│       ├── graphiques.py
-│       ├── export.py
-│       ├── interface_principale.py
-│       ├── interface_entree.py
-│       └── interface_resultats.py
+│   ├── outil_carbone_expert/    # l'outil décrit dans ce document
+│   │   ├── main.py
+│   │   ├── config.py
+│   │   ├── structures.py
+│   │   ├── formats.py
+│   │   ├── preparer_referentiels.py
+│   │   ├── referentiels.py
+│   │   ├── source_shapefile.py
+│   │   ├── calcul.py
+│   │   ├── graphiques.py
+│   │   ├── export.py
+│   │   ├── interface_principale.py
+│   │   ├── interface_entree.py
+│   │   └── interface_resultats.py
+│   ├── outil_carbone_publique/  # autre projet, voir le README
+│   └── FME/                     # autre projet, voir le README
 ├── docs/
-│   ├── cahier_des_charges.md
-│   ├── dictionnaire_classes.md
-│   ├── marquePage_OCSGE.pdf        # nomenclature OCS GE (CS et US)
-│   └── styles/                     # styles QGIS de l'OCS GE
-├── tests/
-│   ├── verifier_calcul.py       # exemples à la main + comparaison avec ALDO
-│   ├── verifier_shapefile.py    # lecture des shapefiles (fabriqué + 72 fichiers par commune)
-│   ├── verifier_interface.py    # fenêtre pilotée hors écran (recherche, parcours, saisie, erreurs)
-│   └── verifier_resultats.py    # graphiques, exports CSV/PNG, onglet des résultats
+│   ├── generale/
+│   │   ├── cahier_des_charges.md
+│   │   └── marquePage_OCSGE.pdf    # nomenclature OCS GE (CS et US)
+│   ├── outil_carbone_expert/
+│   │   └── dictionnaire_classes.md
+│   ├── outil_carbone_publique/
+│   ├── FME/
+│   └── styles/                  # styles QGIS de l'OCS GE
 ├── donnees/
 │   ├── brutes/                  # Excel ALDO, OCS GE du Sicoval, communes, zones U/AU (non versionné)
 │   └── traitees/                # les 3 CSV de référentiel, ocsge_2019/ et ocsge_2022/ (exemples), zones AU
 ├── membres_du_projet/           # CV des membres de l'équipe
 └── mise_en_page/
+    ├── images/                  # captures de nos cartes
+    └── lien/                    # lien vers le dépôt GitHub des moteurs de rendu de carte
 ```
 
-L'outil est un petit programme dans `codes/outil_carbone/`. Seul `preparer_referentiels.py` doit être lancé en premier, une fois ; ensuite on lance toujours `main.py`.
+L'outil est un petit programme dans `codes/outil_carbone_expert/`. Seul `preparer_referentiels.py` doit être lancé en premier, une fois ; ensuite on lance toujours `main.py`.
 
 ### Rôle de chaque fichier
 
@@ -335,11 +336,11 @@ On code bloc par bloc ; chaque bloc se termine par une validation de Robin avant
 
 | Bloc                               | Contenu                                                                                                                                  | Terminé quand                                                                                                                                                                                 |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0. Mise en place et référentiels | `environment.yml` et env `env_carbone` ; `config.py` ; `preparer_referentiels.py` ; les 3 CSV ; `docs/dictionnaire_classes.md` | Le résumé affiche 34 706 communes et 12 classes ; deux communes (dont Espanès) vérifiées à la main contre l'Excel.                                                                       |
-| 1. Cœur de calcul                 | `structures.py`, `referentiels.py`, `calcul.py`, `tests/verifier_calcul.py`                                                      | Dans un terminal, le bilan d'un `Etat` saisi à la main est juste ; avec les surfaces ALDO d'une commune, on retrouve les `stock_total_tC` ALDO des 10 classes qui suivent la formule.     |
-| 2. Lecture du shapefile            | `source_shapefile.py`, `tests/verifier_shapefile.py`                                                                                 | Sur les 72 shapefiles par commune (2019 et 2022), les surfaces par classe égalent une requête SQL de GDAL et le total égale la surface de la commune ; démonstration sur Lacroix-Falgarde. |
-| 3. Interface d'entrée             | `main.py`, `interface_principale.py`, `interface_entree.py`, `tests/verifier_interface.py`                                       | On choisit la commune, on charge un shapefile, on corrige la grille, on lance le calcul et on obtient le bilan (d'abord en texte, remplacé par l'onglet « Résultats » au bloc 4).          |
-| 4. Résultats                      | `graphiques.py`, `interface_resultats.py`, `export.py`, `formats.py`, `tests/verifier_resultats.py`                            | Tableau, trois graphiques et exports fonctionnent, avec un et deux états.                                                                                                                     |
+| 0. Mise en place et référentiels | `environment.yml` et env `env_carbone` ; `config.py` ; `preparer_referentiels.py` ; les 3 CSV ; `docs/outil_carbone_expert/dictionnaire_classes.md` | Le résumé affiche 34 706 communes et 12 classes ; deux communes (dont Espanès) vérifiées à la main contre l'Excel.                                                                       |
+| 1. Cœur de calcul                 | `structures.py`, `referentiels.py`, `calcul.py`                                                      | Dans un terminal, le bilan d'un `Etat` saisi à la main est juste ; avec les surfaces ALDO d'une commune, on retrouve les `stock_total_tC` ALDO des 10 classes qui suivent la formule.     |
+| 2. Lecture du shapefile            | `source_shapefile.py`                                                                                 | Sur les 72 shapefiles par commune (2019 et 2022), les surfaces par classe égalent une requête SQL de GDAL et le total égale la surface de la commune ; démonstration sur Lacroix-Falgarde. |
+| 3. Interface d'entrée             | `main.py`, `interface_principale.py`, `interface_entree.py`                                       | On choisit la commune, on charge un shapefile, on corrige la grille, on lance le calcul et on obtient le bilan (d'abord en texte, remplacé par l'onglet « Résultats » au bloc 4).          |
+| 4. Résultats                      | `graphiques.py`, `interface_resultats.py`, `export.py`, `formats.py`                            | Tableau, trois graphiques et exports fonctionnent, avec un et deux états.                                                                                                                     |
 | 5. Finitions                       | Mode d'emploi dans le README, prétraitement QGIS pas à pas, documentation des classes présentes ou absentes, aperçu du README        | Une personne extérieure peut installer et utiliser l'outil avec le README seul.                                                                                                               |
 
 **Avancement** :
@@ -350,9 +351,9 @@ On code bloc par bloc ; chaque bloc se termine par une validation de Robin avant
 - Bloc 3 terminé le 2 décembre 2026 : la fenêtre, pilotée hors écran, passe le parcours complet (recherche de commune, deux shapefiles, correction de la grille, calcul, écart de -60,1 tC à Lacroix-Falgarde), la saisie à la main avec un seul état et les messages d'erreur. Essayé par Robin sur son bureau, qui valide l'outil.
 - Bloc 4 terminé le 2 décembre 2026 : onglet « Résultats » (chiffres clés, tableau, trois graphiques, export CSV et PNG), vérifié avec des états aux valeurs connues (barres, ordre des classes, couleurs, totaux du CSV, taille des PNG). Pas encore validé explicitement par Robin sur son bureau.
 - Camembert des surfaces ajouté à l'écran d'entrée le 2 décembre 2026 (demande de Robin après le bloc 4) : un par état, regroupement en 6 parts, couleurs fixes validées, mise à jour en direct.
-- Vérification d'ensemble le 2 décembre 2026 : les 4 scripts de `tests/` passent (134 contrôles : 27 + 15 + 40 + 52), le code ne contient ni import inutilisé ni fonction morte, la documentation a été relue et corrigée (cohérence avec le code, frontmatter, chemins cités).
+- Vérification d'ensemble le 2 décembre 2026 : les 4 scripts de vérification (locaux, non versionnés) passent (134 contrôles : 27 + 15 + 40 + 52), le code ne contient ni import inutilisé ni fonction morte, la documentation a été relue et corrigée (cohérence avec le code, frontmatter, chemins cités).
 
-Prochaine action : nettoyage du projet et petites options demandés par Robin, puis bloc 5 (mode d'emploi). Le détail est dans `MEMOIRE_VIVE.md`.
+Prochaine action : petites options demandées par Robin, puis bloc 5 (mode d'emploi).
 
 ---
 

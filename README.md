@@ -1,10 +1,11 @@
-# Outil carbone des sols — hackathon 2026
+# Outil carbone expert — hackathon 2026
 
 Outil Python qui calcule et présente le bilan carbone du sol d'une commune à partir de l'occupation du sol (OCS GE) et des stocks de référence ALDO, pour appuyer le diagnostic du PCAET du Sicoval.
 
 ## Sommaire
 
 - [Présentation](#présentation)
+- [Projets du hackathon](#projets-du-hackathon)
 - [Fonctionnalités](#fonctionnalités)
 - [Technologies](#technologies)
 - [Installation](#installation)
@@ -18,9 +19,21 @@ Outil Python qui calcule et présente le bilan carbone du sol d'une commune à p
 
 ## Présentation
 
-L'AUAT veut une vision infracommunale des stocks de carbone du sol du Sicoval en 2019 et 2022, au-delà des chiffres communaux de l'outil ALDO (ADEME). Ce dépôt réunit les données de travail, un projet QGIS, un projet FME et le développement d'un outil Python. À partir d'un shapefile OCS GE découpé sur une commune, ou de surfaces saisies à la main, l'outil multiplie les surfaces par les stocks de référence ALDO de la commune, puis présente le bilan en tableau et en graphiques. Il fonctionne pour toute commune du référentiel ALDO (France métropolitaine hors Corse) et compare deux états, par exemple 2019 et 2022.
+L'AUAT veut une vision infracommunale des stocks de carbone du sol du Sicoval en 2019 et 2022, au-delà des chiffres communaux de l'outil ALDO (ADEME). Ce dépôt réunit les données de travail, un projet QGIS et les projets de l'équipe (voir « Projets du hackathon »). Le projet décrit ici est l'outil carbone expert, développé en Python : à partir d'un shapefile OCS GE découpé sur une commune, ou de surfaces saisies à la main, l'outil multiplie les surfaces par les stocks de référence ALDO de la commune, puis présente le bilan en tableau et en graphiques. Il fonctionne pour toute commune du référentiel ALDO (France métropolitaine hors Corse) et compare deux états, par exemple 2019 et 2022.
 
-**État du projet** : en développement, bloc par bloc (voir la feuille de route). L'outil complet fonctionne (entrée, calcul, tableau, graphiques, exports) ; il reste le mode d'emploi (bloc 5) et quelques petites options. Cahier des charges : `docs/cahier_des_charges.md`.
+**État du projet** : en développement, bloc par bloc (voir la feuille de route). L'outil complet fonctionne (entrée, calcul, tableau, graphiques, exports) ; il reste le mode d'emploi (bloc 5) et quelques petites options. Cahier des charges : `docs/generale/cahier_des_charges.md`.
+
+## Projets du hackathon
+
+Le dépôt réunit les projets de l'équipe. Chacun a son dossier dans `codes/` et sa documentation dans `docs/` ; seul l'outil carbone expert est détaillé dans ce README.
+
+| Projet               | Rôle                                                                                                                         | Code                            | Documentation                                    |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------ |
+| Outil carbone expert | Outil Python à interface graphique : bilan carbone du sol d'une commune pour un ou deux états d'occupation du sol (ce README) | `codes/outil_carbone_expert/`   | `docs/outil_carbone_expert/`, `docs/generale/`   |
+| FME                  | Chaîne de traitement qui calcule le taux de carbone sur les cartes à partir de shapefiles                                      | `codes/FME/`                    | `docs/FME/`                                      |
+| Outil carbone public | Moteur de rendu graphique qui fait des calculs proches de ceux de l'outil expert, en plus simple et avec un rendu web          | `codes/outil_carbone_publique/` | `docs/outil_carbone_publique/`                   |
+
+Les documents communs (cahier des charges, nomenclature OCS GE) sont dans `docs/generale/`. Les moteurs de rendu de nos cartes sont dans un autre dépôt GitHub, dont le lien est dans `mise_en_page/lien/`.
 
 ## Fonctionnalités
 
@@ -37,7 +50,7 @@ Fonctionnalités de la v1 :
 | Composant        | Rôle                                                                   |
 | ---------------- | ----------------------------------------------------------------------- |
 | QGIS             | Visualisation, prétraitement des shapefiles (découpage), cartographie |
-| Python 3         | Langage de l'outil (`codes/outil_carbone/`)                           |
+| Python 3         | Langage de l'outil (`codes/outil_carbone_expert/`)                           |
 | GDAL (`osgeo`) | Lecture des shapefiles et calcul des surfaces                           |
 | PyQt5            | Interface graphique                                                     |
 | matplotlib       | Graphiques                                                              |
@@ -69,15 +82,11 @@ Ouvrir `projet.qgz` dans QGIS.
 
 Pour essayer l'outil sans rien préparer, utiliser les shapefiles d'exemple de `donnees/traitees/ocsge_2019/` et `ocsge_2022/` (un par commune du Sicoval, nommé `insee_<code>.shp`).
 
-Outil carbone :
+Outil carbone expert :
 
 ```bash
 conda activate env_carbone
-python codes/outil_carbone/main.py                    # ouvre l'interface
-python tests/verifier_calcul.py                       # vérifie le calcul (exemples à la main, comparaison avec ALDO)
-python tests/verifier_shapefile.py                    # vérifie la lecture des shapefiles (et montre un bilan 2019/2022)
-python tests/verifier_interface.py                    # vérifie la fenêtre (pilotée hors écran)
-python tests/verifier_resultats.py                    # vérifie les graphiques, les exports et l'onglet des résultats
+python codes/outil_carbone_expert/main.py    # ouvre l'interface
 ```
 
 ## Structure du projet
@@ -86,18 +95,24 @@ python tests/verifier_resultats.py                    # vérifie les graphiques,
 hackathon/
 ├── projet.qgz        # projet QGIS (chemins relatifs)
 ├── README.md
-├── CLAUDE.md
-├── MEMOIRE_VIVE.md
 ├── environment.yml   # environnement conda env_carbone
-├── codes/
-│   └── outil_carbone/    # l'outil Python : main.py et petits modules
-├── docs/             # cahier des charges, dictionnaire des classes, nomenclature OCS GE, styles QGIS
-├── tests/            # vérifications du calcul, des shapefiles, de la fenêtre et des résultats
+├── codes/            # un dossier par projet
+│   ├── outil_carbone_expert/     # l'outil Python : main.py et petits modules
+│   ├── outil_carbone_publique/
+│   └── FME/
+├── docs/             # un dossier par projet, plus les documents communs
+│   ├── generale/                 # cahier des charges, nomenclature OCS GE
+│   ├── outil_carbone_expert/     # dictionnaire des classes
+│   ├── outil_carbone_publique/
+│   ├── FME/
+│   └── styles/                   # styles QGIS de l'OCS GE
 ├── donnees/
 │   ├── brutes/       # données d'origine, jamais modifiées (non versionnées)
 │   └── traitees/     # référentiels CSV, shapefiles d'exemple (ocsge_2019, ocsge_2022) et données produites
 ├── membres_du_projet/    # CV des membres de l'équipe
-└── mise_en_page/     # mises en page et cartes exportées
+└── mise_en_page/
+    ├── images/       # captures de nos cartes
+    └── lien/         # lien vers le dépôt GitHub des moteurs de rendu de carte
 ```
 
 ## Données

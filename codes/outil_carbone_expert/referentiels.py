@@ -28,7 +28,7 @@ def _ouvrir(chemin):
     if not chemin.exists():
         raise FileNotFoundError(
             f"Fichier introuvable : {chemin}\n"
-            "Lancer d'abord : python codes/outil_carbone/preparer_referentiels.py"
+            "Lancer d'abord : python codes/outil_carbone_expert/preparer_referentiels.py"
         )
     return open(chemin, newline="", encoding=config.ENCODAGE_CSV)
 

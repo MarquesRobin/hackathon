@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-main.py — lance l'outil carbone des sols. Ce fichier ne contient aucune logique : il charge les
+main.py — lance l'outil carbone expert. Ce fichier ne contient aucune logique : il charge les
 référentiels puis ouvre la fenêtre.
 
 Lancement :
     conda activate env_carbone
-    python codes/outil_carbone/main.py
+    python codes/outil_carbone_expert/main.py
 
 La première fois, il faut produire les référentiels (une seule fois) :
-    python codes/outil_carbone/preparer_referentiels.py
+    python codes/outil_carbone_expert/preparer_referentiels.py
 """
 
 import sys
