@@ -87,6 +87,7 @@ hackathon/
 - **Le cahier des charges fait foi** : toute décision nouvelle y est reportée (tableau « Décisions prises ») ; les décisions d'exclusion y sont listées (haies, tCO₂e, zones humides, peupleraies, zones AU, couche `DIFF`, carte, contrôle du shapefile).
 - **Jamais le signe « − » (U+2212) dans un widget Qt** (tableau, étiquette) : il fait planter `resizeColumnsToContents`. Tiret ordinaire dans Qt ; « − » autorisé dans les figures matplotlib.
 - **Graphiques** : couleurs et polices dans `config.py` ; toute nouvelle couleur de série se valide avec le validateur de la méthode dataviz.
+- **Camembert de l'écran d'entrée** : 6 groupes de classes au plus (`config.GROUPES_CAMEMBERT`), une couleur fixe par groupe ; ne pas passer à 12 parts (illisible, et aucune palette de 12 teintes ne passe le validateur).
 - **Données brutes en lecture seule** : ne jamais modifier `donnees/brutes/` (`codes/proteger_donnees.sh`).
 - **Pas de contrôle du shapefile en v1** : on part du principe que l'utilisateur fournit un fichier correct, découpé sur une seule commune, en SCR métrique.
 

@@ -27,7 +27,7 @@ L'AUAT veut une vision infracommunale des stocks de carbone du sol du Sicoval en
 Prévues pour la v1 :
 
 - Choisir une commune parmi toutes celles du référentiel ALDO.
-- Transformer un shapefile OCS GE en surfaces par classe de sol, ou saisir les surfaces directement, et les corriger avant le calcul.
+- Transformer un shapefile OCS GE en surfaces par classe de sol, ou saisir les surfaces directement, et les corriger avant le calcul ; un camembert sous chaque grille montre la répartition de la surface en direct.
 - Calculer le stock de carbone (sol et biomasse) par classe et au total, en tC.
 - Comparer deux états (exemple 2019 et 2022).
 - Afficher un tableau et trois graphiques, exportables en CSV et en PNG.

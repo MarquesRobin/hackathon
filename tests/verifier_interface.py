@@ -120,6 +120,12 @@ def partie_parcours(ref, fenetre, messages):
     total_direct = sum(direct_2019.surfaces_ha.values()) + direct_2019.non_classe_ha
     verifier(proche(ecran.panneau_1.total_ha(), total_direct, 1e-3),
              f"le total de la grille 2019 vaut {total_direct:.2f} ha")
+    parts = ecran.panneau_1.parts_camembert()
+    forets = direct_2019.surfaces_ha["foret_feuillu"] + direct_2019.surfaces_ha["foret_mixte"]
+    verifier(proche(sum(parts.values()), total_direct, 1e-3) and proche(parts["Forêts"], forets, 2 * TOLERANCE_HA),
+             f"le camembert regroupe la grille en 6 parts : Forêts = feuillus + mixte = {fr(forets, 2)} ha")
+    verifier(len(ecran.panneau_1.figure_camembert.axes) == 2,
+             "le camembert est dessiné sous la grille (camembert + légende)")
 
     # État 2 : facultatif, décoché au départ, puis coché avec le shapefile 2022.
     verifier(not ecran.panneau_2.est_utilise(), "l'état 2 est décoché au départ")
@@ -150,7 +156,10 @@ def partie_parcours(ref, fenetre, messages):
 
     # L'utilisateur corrige la grille : +10 ha de cultures dans l'état 1.
     cultures = ecran.panneau_1.champ_de("cultures")
+    agricole_avant = ecran.panneau_1.parts_camembert()["Cultures, vergers et vignes"]
     cultures.setValue(cultures.value() + 10.0)
+    verifier(proche(ecran.panneau_1.parts_camembert()["Cultures, vergers et vignes"], agricole_avant + 10.0, 1e-3),
+             "le camembert suit la modification de la grille (+10 ha dans « Cultures, vergers et vignes »)")
     verifier(proche(ecran.panneau_1.total_ha(), total_direct + 10.0, 1e-3), "le total de la grille suit la modification")
     ecran.bouton_bilan.click()
     attendu_modifie = attendu_1.stock_total_tc + 10.0 * coefficients["cultures"].total
@@ -161,6 +170,10 @@ def partie_parcours(ref, fenetre, messages):
     ecran.panneau_1.vider()
     verifier(ecran.panneau_1.total_ha() == 0.0 and ecran.etats()[0].source == "saisie",
              "« Vider la grille » remet tout à zéro et la source devient « saisie »")
+    verifier(all(ha == 0.0 for ha in ecran.panneau_1.parts_camembert().values())
+             and len(ecran.panneau_1.figure_camembert.axes) == 0
+             and "Aucune surface" in ecran.panneau_1.figure_camembert.texts[0].get_text(),
+             "grille vide : le camembert affiche un message au lieu d'un disque vide")
 
 
 # ---------------------------------------------------------------------------

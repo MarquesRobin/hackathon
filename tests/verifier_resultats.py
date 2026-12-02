@@ -9,6 +9,7 @@ les surfaces sont connues d'avance, donc les valeurs dessinées, écrites et aff
 Partie 1 : graphiques (barres, ordre des classes, couleurs, titres, cas sans écart ou sans surface).
 Partie 2 : export CSV et PNG.
 Partie 3 : tableau et chiffres clés, puis l'onglet dans la fenêtre (un et deux états, exports, erreur).
+Partie 4 : camembert des surfaces de l'écran d'entrée (regroupement, angles, couleurs fixes, légende).
 
 Lancement :
     conda activate env_carbone
@@ -274,6 +275,51 @@ def partie_ecran(ref, bilan_a, bilan_b, ecart):
 
 
 # ---------------------------------------------------------------------------
+# Partie 4 : camembert des surfaces de l'écran d'entrée
+# ---------------------------------------------------------------------------
+def partie_camembert():
+    print("Partie 4 : camembert des surfaces (écran d'entrée)")
+    classes = [classe[0] for classe in config.CLASSES_RETENUES] + [config.CODE_NON_CLASSE]
+    groupees = [code for _g, _libelle, codes, _couleur in config.GROUPES_CAMEMBERT for code in codes]
+    verifier(sorted(groupees) == sorted(classes) and len(config.GROUPES_CAMEMBERT) <= 6,
+             "chaque classe (et « non classé ») est dans un seul des 6 groupes au plus")
+
+    surfaces = {"cultures": 100.0, "foret_feuillu": 10.0, "artif_impermeabilise": 20.0, "prairie_herbacee": 5.0}
+    groupes = graphiques.surfaces_par_groupe(surfaces, 3.0)
+    verifier({libelle: ha for _c, libelle, _col, ha in groupes} == {
+        "Eau et non classé": 3.0, "Sols artificiels imperméabilisés": 20.0, "Sols artificiels végétalisés": 0.0,
+        "Cultures, vergers et vignes": 100.0, "Prairies": 5.0, "Forêts": 10.0},
+        "regroupement : eau 3, imperméabilisé 20, végétalisé 0, agricole 100, prairies 5, forêts 10 ha")
+
+    fig = graphiques.figure_camembert(surfaces, 3.0)
+    secteurs = fig.axes[0].patches
+    angles = [(s.theta2 - s.theta1) % 360 for s in secteurs]
+    attendus = [360 * ha / 138.0 for ha in (3.0, 20.0, 100.0, 5.0, 10.0)]
+    verifier(len(secteurs) == 5 and liste_proche(angles, attendus, 0.01),
+             "camembert : 5 secteurs (le groupe à 0 ha n'est pas dessiné), angles proportionnels aux surfaces")
+    couleurs = [tuple(s.get_facecolor()) for s in secteurs]
+    verifier(couleurs == [to_rgba(g[3]) for g in config.GROUPES_CAMEMBERT if g[0] != "artif_vegetalise"],
+             "camembert : chaque groupe a la couleur de config.py")
+    pourcentages = {t.get_text() for t in fig.axes[0].texts if t.get_text()}
+    verifier(pourcentages == {"14 %", "72 %", "7 %"},
+             "camembert : le pourcentage n'est écrit que dans les parts d'au moins 6 % (14 %, 72 % et 7 %)")
+    legende = [t.get_text() for t in fig.axes[1].texts]
+    verifier("Cultures, vergers et vignes" in legende and "100,00 ha · 72,5 %" in legende
+             and "Sols artificiels végétalisés" not in legende,
+             "légende : nom, surface et part de chaque groupe présent (100,00 ha · 72,5 %)")
+
+    # La couleur appartient au groupe, pas à son rang : elle ne change pas quand les autres groupes disparaissent.
+    autre = graphiques.figure_camembert({"foret_feuillu": 30.0, "cultures": 70.0}, 0.0)
+    verifier([tuple(s.get_facecolor()) for s in autre.axes[0].patches] == [
+        to_rgba(config.GROUPES_CAMEMBERT[3][3]), to_rgba(config.GROUPES_CAMEMBERT[5][3])],
+        "les couleurs suivent les groupes : cultures et forêts gardent leur couleur quand les autres disparaissent")
+
+    vide = graphiques.figure_camembert({}, 0.0)
+    verifier(len(vide.axes) == 0 and "Aucune surface" in vide.texts[0].get_text(),
+             "sans aucune surface : un message, pas de disque vide")
+
+
+# ---------------------------------------------------------------------------
 def main():
     application = QApplication([])  # noqa: F841  (doit rester en vie pendant les tests)
     ref = Referentiels()
@@ -283,6 +329,8 @@ def main():
     partie_exports(bilan_a, bilan_b, ecart)
     print()
     partie_ecran(ref, bilan_a, bilan_b, ecart)
+    print()
+    partie_camembert()
     print()
     if nb_echecs:
         print(f"{nb_echecs} échec(s).")

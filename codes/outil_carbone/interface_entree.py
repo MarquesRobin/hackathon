@@ -5,6 +5,7 @@ interface_entree.py — l'écran « Entrée » : la commune, un ou deux états, 
 Trois morceaux, du plus petit au plus grand :
     SelecteurCommune : champ de recherche (nom ou code INSEE) avec liste de suggestions
     PanneauEtat      : un état = nom + shapefile + bouton « Calculer les surfaces » + grille modifiable
+                       + camembert des surfaces (mis à jour à chaque modification de la grille)
     EcranEntree      : l'écran complet (commune + 2 panneaux + bouton « Calculer le bilan »)
 
 Ce fichier ne calcule aucun stock de carbone. Il récupère des surfaces (source_shapefile.py)
@@ -14,12 +15,15 @@ et fabrique des objets Etat que la fenêtre principale envoie à calcul.py.
 import unicodedata
 from pathlib import Path
 
+from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg
+from matplotlib.figure import Figure
 from PyQt5.QtCore import QStringListModel, Qt, pyqtSignal
 from PyQt5.QtWidgets import (QAbstractItemView, QApplication, QCompleter, QDoubleSpinBox, QFileDialog,
                              QFrame, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPushButton,
                              QScrollArea, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 import config
+import graphiques
 from source_shapefile import lire_shapefile
 from structures import Etat
 
@@ -167,6 +171,7 @@ class PanneauEtat(QGroupBox):
         self._commune = None
         self._chemin = None
         self._source = "saisie"   # devient "shapefile" quand la grille est remplie depuis un fichier
+        self._en_bloc = False     # vrai pendant qu'on remplit toute la grille : le total et le camembert attendent la fin
         if facultatif:
             self.setCheckable(True)
             self.setChecked(False)  # décochée : l'état n'est pas utilisé
@@ -210,11 +215,24 @@ class PanneauEtat(QGroupBox):
         hauteur = self.table.horizontalHeader().height() + sum(self.table.rowHeight(i) for i in range(nb_lignes))
         self.table.setFixedHeight(hauteur + 2 * self.table.frameWidth())
 
+        # --- camembert : la même information que la grille, en image ---
+        self.titre_camembert = QLabel("Répartition de la surface")
+        police_titre = self.titre_camembert.font()
+        police_titre.setBold(True)
+        self.titre_camembert.setFont(police_titre)
+        self.figure_camembert = Figure(figsize=(graphiques.LARGEUR_CAMEMBERT, graphiques.HAUTEUR_CAMEMBERT),
+                                       dpi=graphiques.DPI, facecolor=config.COULEUR_FOND)
+        self._canvas_camembert = FigureCanvasQTAgg(self.figure_camembert)
+        self._canvas_camembert.setFixedSize(int(graphiques.LARGEUR_CAMEMBERT * graphiques.DPI),
+                                            int(graphiques.HAUTEUR_CAMEMBERT * graphiques.DPI))
+
         disposition = QVBoxLayout(self)
         disposition.addLayout(ligne_nom)
         disposition.addLayout(ligne_fichier)
         disposition.addLayout(ligne_boutons)
         disposition.addWidget(self.table)
+        disposition.addWidget(self.titre_camembert)
+        disposition.addWidget(self._canvas_camembert, alignment=Qt.AlignHCenter)
         disposition.addStretch(1)
 
         # --- branchements ---
@@ -224,6 +242,7 @@ class PanneauEtat(QGroupBox):
         for champ in self._champs.values():
             champ.valueChanged.connect(lambda _valeur: self._mettre_a_jour_total())
         self._champ_non_classe.valueChanged.connect(lambda _valeur: self._mettre_a_jour_total())
+        self._redessiner_camembert()  # grille vide : le camembert affiche un message
 
     def _ajouter_ligne(self, numero, libelle, modifiable, gras=False):
         """Ajoute une ligne (libellé + champ de surface) à la grille et renvoie le champ."""
@@ -279,16 +298,25 @@ class PanneauEtat(QGroupBox):
 
     def remplir(self, etat):
         """Écrit les surfaces d'un Etat dans la grille."""
-        for code, champ in self._champs.items():
-            champ.setValue(etat.surfaces_ha.get(code, 0.0))
-        self._champ_non_classe.setValue(etat.non_classe_ha)
+        self._en_bloc = True  # le total et le camembert ne sont recalculés qu'une fois, à la fin
+        try:
+            for code, champ in self._champs.items():
+                champ.setValue(etat.surfaces_ha.get(code, 0.0))
+            self._champ_non_classe.setValue(etat.non_classe_ha)
+        finally:
+            self._en_bloc = False
         self._mettre_a_jour_total()
 
     def vider(self):
         """Remet toute la grille à zéro (saisie à la main)."""
-        for champ in self._champs.values():
-            champ.setValue(0.0)
-        self._champ_non_classe.setValue(0.0)
+        self._en_bloc = True
+        try:
+            for champ in self._champs.values():
+                champ.setValue(0.0)
+            self._champ_non_classe.setValue(0.0)
+        finally:
+            self._en_bloc = False
+        self._mettre_a_jour_total()
         self._source = "saisie"
 
     def champ_de(self, code_classe):
@@ -297,6 +325,15 @@ class PanneauEtat(QGroupBox):
 
     def nom(self):
         return self.champ_nom.text().strip() or self._nom_par_defaut
+
+    def surfaces(self):
+        """Les surfaces de la grille : {code_classe: ha}."""
+        return {code: champ.value() for code, champ in self._champs.items()}
+
+    def parts_camembert(self):
+        """Ce que montre le camembert : {libellé du groupe: ha}, les six groupes, même à 0 ha."""
+        groupes = graphiques.surfaces_par_groupe(self.surfaces(), self._champ_non_classe.value())
+        return {libelle: ha for _code, libelle, _couleur, ha in groupes}
 
     def total_ha(self):
         return self._champ_total.value()
@@ -307,7 +344,7 @@ class PanneauEtat(QGroupBox):
             nom=self.nom(),
             commune_insee=commune.insee,
             commune_nom=commune.nom,
-            surfaces_ha={code: champ.value() for code, champ in self._champs.items()},
+            surfaces_ha=self.surfaces(),
             non_classe_ha=self._champ_non_classe.value(),
             source=self._source,
         )
@@ -320,8 +357,15 @@ class PanneauEtat(QGroupBox):
             self.definir_shapefile(chemin)
 
     def _mettre_a_jour_total(self):
+        if self._en_bloc:
+            return  # on est en train de remplir toute la grille : on recalcule à la fin
         total = sum(champ.value() for champ in self._champs.values()) + self._champ_non_classe.value()
         self._champ_total.setValue(total)
+        self._redessiner_camembert()
+
+    def _redessiner_camembert(self):
+        graphiques.dessiner_camembert(self.figure_camembert, self.surfaces(), self._champ_non_classe.value())
+        self._canvas_camembert.draw_idle()
 
 
 # ---------------------------------------------------------------------------

@@ -66,6 +66,7 @@ L'outil décrit ici répond à une partie de cette demande : **calculer et prés
 | Bibliothèques | Pas de pandas ni geopandas : Python simple, GDAL pour le shapefile. |
 | Référentiels | L'Excel ALDO est lu une seule fois et converti en 3 CSV ; l'outil ne lit que les CSV. |
 | Développement | Bloc par bloc, chaque bloc validé par Robin avant le suivant. |
+| Camembert (2 décembre 2026) | Dans l'écran d'entrée, sous chaque grille, mis à jour en direct ; 6 groupes au lieu de 12 classes. |
 
 ---
 
@@ -235,10 +236,10 @@ L'outil est un petit programme dans `codes/outil_carbone/`. Seul `preparer_refer
 | `source_shapefile.py` | `lire_shapefile(chemin, commune, correspondance, nom_etat)` : ouvre un shapefile, calcule l'aire de chaque polygone, regroupe par couple CS/US, passe aux classes ALDO et renvoie un `Etat`. Indique à GDAL où sont les données PROJ si l'environnement conda n'est pas activé. | GDAL, `config`, `structures` |
 | `calcul.py` | Le seul endroit où se trouvent les formules : `calculer_bilan(etat, coefficients, classes)` et `comparer(bilan_a, bilan_b)`. Ne lit aucun fichier et ne connaît pas la fenêtre ; testable dans un terminal. | `config`, `structures` |
 | `formats.py` | `fr()` : nombres à la française (39 659,5). Partagé par les graphiques, l'export et l'interface. | rien |
-| `graphiques.py` | `figure_stock_par_classe`, `figure_surface_et_carbone`, `figure_ecart`, `figure_message` : renvoient des figures matplotlib, sans fenêtre. Couleurs et polices dans `config.py`. | matplotlib, `config`, `formats` |
+| `graphiques.py` | `figure_stock_par_classe`, `figure_surface_et_carbone`, `figure_ecart`, `figure_message` : renvoient des figures matplotlib, sans fenêtre. `dessiner_camembert` redessine le camembert des surfaces de l'écran d'entrée dans une figure existante. Couleurs et polices dans `config.py`. | matplotlib, `config`, `formats` |
 | `export.py` | `ecrire_csv` (tous les états et l'écart, UTF-8 avec BOM, séparateur « ; ») et `ecrire_figures` (un PNG par graphique, 200 dpi). | `config` |
 | `interface_principale.py` | Fenêtre à deux onglets. Au clic sur « Calculer le bilan » : récupère les états, appelle `calcul.py`, affiche le résultat (texte provisoire en attendant `interface_resultats.py`) et garde `bilans` et `ecart` pour les graphiques. | PyQt5, `calcul`, `interface_entree`, `referentiels` |
-| `interface_entree.py` | `SelecteurCommune` (recherche par nom ou code INSEE, sans accents), `PanneauEtat` (shapefile, « Calculer les surfaces », grille modifiable) et `EcranEntree` (commune, deux états, bouton « Calculer le bilan »). | PyQt5, `source_shapefile`, `structures` |
+| `interface_entree.py` | `SelecteurCommune` (recherche par nom ou code INSEE, sans accents), `PanneauEtat` (shapefile, « Calculer les surfaces », grille modifiable, camembert des surfaces mis à jour à chaque modification) et `EcranEntree` (commune, deux états, bouton « Calculer le bilan »). | PyQt5, `source_shapefile`, `structures` |
 | `interface_resultats.py` | Onglet « Résultats » : titre, chiffres clés, sous-onglets Tableau / Stock par classe / Surface et carbone / Écart, boutons d'export. | PyQt5, `graphiques`, `export`, `formats` |
 
 Règle : l'interface ne calcule rien et le calcul ne dessine rien. On peut ainsi changer de bibliothèque d'interface sans toucher à `calcul.py`.
@@ -297,6 +298,8 @@ saisie à la main -----------------^
 | ... (12 classes)                    ...                         |
 | Eau et non classé  11,7466 ha       Eau et non classé  11,7466 ha
 | Total             610,3620 ha       Total             610,3620 ha
+| Répartition de la surface           Répartition de la surface
+| (camembert + légende)               (camembert + légende)       |
 |                                                                 |
 |                    [ Calculer le bilan ]   (toujours visible)   |
 +----------------------------------------------------------------+
@@ -304,6 +307,7 @@ saisie à la main -----------------^
 
 Écran d'entrée : la commune se cherche par son nom ou son code INSEE, avec ou sans accents ; le contenu défile sur un petit écran, le bouton « Calculer le bilan » reste visible. Les surfaces sont en hectares, arrondies à 0,0001 ha (1 m²). La ligne « Eau et non classé » et le total ne se modifient pas. L'état 2 s'active en cochant sa case.
 
+Sous chaque grille, un **camembert de la surface** se redessine à chaque modification (vue graphique de ce qu'on saisit). Les 12 classes y sont regroupées en 6 parts : eau et non classé ; sols artificiels imperméabilisés ; sols artificiels végétalisés (arbustifs, arborés et buissonnants) ; cultures, vergers et vignes ; prairies ; forêts. Un camembert se lit mal au-delà de 6 parts et ne permet pas de comparer des valeurs proches : le détail par classe reste dans la grille, dans la légende (surface et part de chaque groupe) et dans les graphiques de l'onglet « Résultats ». Chaque groupe garde toujours la même couleur (palette de référence de la méthode dataviz, validée dans cet ordre : écart pour daltoniens 9,1, vision normale 19,6 ; trois teintes ont un contraste inférieur à 3:1 sur blanc, compensé par les pourcentages sur les parts, la légende chiffrée et la grille). Les groupes sont définis dans `config.py` (`GROUPES_CAMEMBERT`).
 Onglet « Résultats » : le titre (la commune), une rangée de chiffres clés (le stock total de chaque état, et l'écart avec son pourcentage), puis quatre sous-onglets. « Tableau » : pour chaque état, surface, stock du sol, stock de la biomasse, stock total et part du stock, plus l'écart de surface et de stock avec deux états. Les trois autres sont des graphiques :
 
 1. **Stock par classe** : barres empilées sol + biomasse, une rangée par classe, un panneau par état.
@@ -345,6 +349,8 @@ On code bloc par bloc ; chaque bloc se termine par une validation de Robin avant
 - Bloc 3 terminé le 2 décembre 2026 : la fenêtre, pilotée hors écran, passe le parcours complet (recherche de commune, deux shapefiles, correction de la grille, calcul, écart de -60,1 tC à Lacroix-Falgarde), la saisie à la main avec un seul état et les messages d'erreur. Essayé par Robin sur son bureau, qui valide l'outil.
 
 - Bloc 4 terminé le 2 décembre 2026 : onglet « Résultats » (chiffres clés, tableau, trois graphiques, export CSV et PNG), vérifié avec des états aux valeurs connues (barres, ordre des classes, couleurs, totaux du CSV, taille des PNG). À essayer par Robin sur son bureau.
+
+- Camembert des surfaces ajouté à l'écran d'entrée le 2 décembre 2026 (demande de Robin après le bloc 4) : un par état, regroupement en 6 parts, couleurs fixes validées, mise à jour en direct.
 
 Prochaine action : bloc 5.
 

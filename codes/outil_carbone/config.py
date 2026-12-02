@@ -100,3 +100,18 @@ COULEUR_FOND = "#FFFFFF"
 POLICES_GRAPHIQUES = ["Lato", "DejaVu Sans"]          # la charte demande Lato
 POLICES_TITRES_GRAPHIQUES = ["Lato Semibold", "Lato", "DejaVu Sans"]
 DPI_EXPORT_PNG = 200
+
+# Camembert de l'écran d'entrée : les 12 classes et « non classé » sont regroupés en 6 parts, car au-delà
+# un camembert se lit mal (le détail de chaque classe reste dans la grille, juste au-dessus).
+# Pour chaque groupe : (code, libellé, codes des classes, couleur). L'ordre est celui du camembert, sens horaire.
+# Les couleurs sont la palette de référence de la méthode dataviz, validée dans cet ordre
+# (écart pour daltoniens 9,1 ; vision normale 19,6) : une couleur appartient à son groupe, jamais à son rang.
+GROUPES_CAMEMBERT = [
+    ("eau_non_classe",       "Eau et non classé",               [CODE_NON_CLASSE],                                    "#2A78D6"),
+    ("artif_impermeabilise", "Sols artificiels imperméabilisés", ["artif_impermeabilise"],                            "#EB6834"),
+    ("artif_vegetalise",     "Sols artificiels végétalisés",     ["artif_arbustif", "artif_arbore"],                  "#1BAF7A"),
+    ("agricole",             "Cultures, vergers et vignes",      ["cultures", "verger", "vigne"],                     "#EDA100"),
+    ("prairies",             "Prairies",                         ["prairie_herbacee", "prairie_arbustive", "prairie_arboree"], "#E87BA4"),
+    ("forets",               "Forêts",                           ["foret_feuillu", "foret_conifere", "foret_mixte"],  "#008300"),
+]
+SEUIL_ETIQUETTE_CAMEMBERT = 0.06  # une part porte son pourcentage à partir de 6 % du total

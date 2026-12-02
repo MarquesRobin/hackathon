@@ -18,9 +18,11 @@ Règles de dessin (couleurs et polices dans config.py) :
   - les valeurs exactes de tous les graphiques sont dans l'onglet « Tableau » et dans l'export CSV.
 """
 
+import math
+
 import matplotlib
 from matplotlib.figure import Figure
-from matplotlib.patches import Patch
+from matplotlib.patches import Patch, Rectangle
 from matplotlib.ticker import FuncFormatter
 
 import config
@@ -53,7 +55,9 @@ SEUIL_ECART_TC = 0.05      # en dessous, un écart de stock n'est pas affiché
 # ---------------------------------------------------------------------------
 def _police_titre(**autres):
     """Propriétés de texte d'un titre (Lato Semibold, couleur du texte)."""
-    return dict(family=config.POLICES_TITRES_GRAPHIQUES, color=config.COULEUR_ENCRE, **autres)
+    proprietes = dict(family=config.POLICES_TITRES_GRAPHIQUES, color=config.COULEUR_ENCRE)
+    proprietes.update(autres)  # les propriétés données (taille, couleur...) l'emportent
+    return proprietes
 
 
 def _nouvelle_figure(nb_panneaux, nb_classes):
@@ -118,6 +122,85 @@ def _classes_a_montrer(bilans, valeur, presente):
 def _etiquette(ax, x, y, texte, a_droite=True):
     """Valeur écrite au bout d'une barre, en couleur de texte."""
     ax.text(x, y, texte, va="center", ha="left" if a_droite else "right", fontsize=9, color=config.COULEUR_ENCRE)
+
+
+# ---------------------------------------------------------------------------
+# Camembert des surfaces (écran d'entrée)
+# ---------------------------------------------------------------------------
+LARGEUR_CAMEMBERT = 5.0    # pouces : le camembert à gauche, la légende à droite
+HAUTEUR_CAMEMBERT = 2.6
+
+
+def surfaces_par_groupe(surfaces_ha, non_classe_ha):
+    """Surface (ha) de chaque groupe du camembert : liste de (code, libellé, couleur, ha), dans l'ordre de config.py.
+
+    surfaces_ha : {code_classe: ha} ; non_classe_ha : surface « eau et non classé ».
+    Les six groupes sont toujours présents, même à 0 ha.
+    """
+    tout = dict(surfaces_ha)
+    tout[config.CODE_NON_CLASSE] = non_classe_ha
+    return [(code, libelle, couleur, sum(tout.get(c, 0.0) for c in classes))
+            for code, libelle, classes, couleur in config.GROUPES_CAMEMBERT]
+
+
+def _couleur_texte_sur(couleur):
+    """Blanc ou couleur du texte, selon ce qui contraste le plus avec le fond coloré."""
+    def luminance(hexa):
+        canaux = [int(hexa[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        lineaires = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in canaux]
+        return 0.2126 * lineaires[0] + 0.7152 * lineaires[1] + 0.0722 * lineaires[2]
+
+    def contraste(a, b):
+        haut, bas = sorted((luminance(a), luminance(b)), reverse=True)
+        return (haut + 0.05) / (bas + 0.05)
+
+    return "#FFFFFF" if contraste("#FFFFFF", couleur) >= contraste(config.COULEUR_ENCRE, couleur) else config.COULEUR_ENCRE
+
+
+def dessiner_camembert(figure, surfaces_ha, non_classe_ha):
+    """Dessine (en effaçant ce qui y était) le camembert des surfaces dans une figure existante.
+
+    Six groupes au plus, chacun toujours de la même couleur. Le pourcentage s'écrit dans les parts d'au moins 6 %,
+    la légende donne pour chaque groupe présent sa surface et sa part (de quoi tout lire sans la couleur).
+    La même figure peut être redessinée à chaque modification de la grille.
+    """
+    figure.clear()
+    figure.set_facecolor(config.COULEUR_FOND)
+    groupes = [g for g in surfaces_par_groupe(surfaces_ha, non_classe_ha) if g[3] > 0]
+    total = sum(g[3] for g in groupes)
+    if total <= 0:
+        figure.text(0.5, 0.5, "Aucune surface pour l'instant : le camembert apparaîtra ici.",
+                    ha="center", va="center", fontsize=10, color=config.COULEUR_GRIS)
+        return figure
+
+    ax = figure.add_axes([0.01, 0.04, 0.40, 0.92])
+    parts, _ = ax.pie([g[3] for g in groupes], colors=[g[2] for g in groupes], startangle=90, counterclock=False,
+                      wedgeprops=dict(edgecolor="white", linewidth=LISERE))  # 2 px de blanc entre les parts
+    for part, (_code, _libelle, couleur, ha) in zip(parts, groupes):
+        if ha / total >= config.SEUIL_ETIQUETTE_CAMEMBERT:
+            angle = math.radians((part.theta1 + part.theta2) / 2)
+            ax.text(0.62 * math.cos(angle), 0.62 * math.sin(angle), f"{fr(100 * ha / total, 0)} %",
+                    ha="center", va="center", **_police_titre(size=9.5, color=_couleur_texte_sur(couleur)))
+
+    # Légende écrite à la main : une pastille, le nom du groupe, puis sa surface et sa part en gris.
+    legende = figure.add_axes([0.44, 0.02, 0.55, 0.96])
+    legende.set_xlim(0, 1)
+    legende.set_ylim(0, 1)
+    legende.axis("off")
+    hauteur_ligne = 1 / 6  # six groupes au plus : la place d'une ligne ne change pas
+    for i, (_code, libelle, couleur, ha) in enumerate(groupes):
+        y = 1 - (i + 0.5) * hauteur_ligne
+        legende.add_patch(Rectangle((0.0, y - 0.03), 0.045, 0.06, facecolor=couleur, edgecolor="none"))
+        legende.text(0.08, y + 0.025, libelle, va="center", ha="left", fontsize=9.5, color=config.COULEUR_ENCRE)
+        legende.text(0.08, y - 0.04, f"{fr(ha, 2)} ha · {fr(100 * ha / total, 1)} %", va="center", ha="left",
+                     fontsize=9, color=config.COULEUR_GRIS)
+    return figure
+
+
+def figure_camembert(surfaces_ha, non_classe_ha):
+    """Une nouvelle figure contenant le camembert des surfaces (pour les tests ou un export)."""
+    figure = Figure(figsize=(LARGEUR_CAMEMBERT, HAUTEUR_CAMEMBERT), dpi=DPI, facecolor=config.COULEUR_FOND)
+    return dessiner_camembert(figure, surfaces_ha, non_classe_ha)
 
 
 # ---------------------------------------------------------------------------
