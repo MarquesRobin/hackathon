@@ -14,3 +14,10 @@ tests/
 # Pour les versionner plus tard, retirer la ligne ci-dessous.
 # Les shapefiles d'exemple donnees/traitees/ocsge_2019/ et ocsge_2022/ (environ 90 Mo) sont versionnés.
 donnees/brutes/
+
+# Projet FME (collègues) : données d'entrée (environ 94 Mo), résultat (stock_carbone.gpkg, 70 Mo)
+# et fichiers de journal ou de récupération non versionnés ; les workflows .fmw le sont.
+codes/FME/DATA/
+codes/FME/*.gpkg
+codes/FME/*.log
+codes/FME/*.recover
