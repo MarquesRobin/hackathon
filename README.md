@@ -12,10 +12,7 @@ Outil Python qui calcule et présente le bilan carbone du sol d'une commune à p
 - [Utilisation](#utilisation)
 - [Structure du projet](#structure-du-projet)
 - [Données](#données)
-- [Notes et problèmes rencontrés](#notes-et-problèmes-rencontrés)
-- [Feuille de route](#feuille-de-route)
-- [Licence](#licence)
-- [Auteur](#auteur)
+- [Auteurs](#auteurs)
 
 ## Présentation
 
