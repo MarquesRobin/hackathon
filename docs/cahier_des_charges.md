@@ -12,10 +12,9 @@ tags:
   - python
   - cahier_des_charges
 ---
-
 # Cahier des charges — outil carbone des sols
 
-> Le but de ce document est de fixer ce que fait l'outil carbone des sols, comment il est découpé et dans quel ordre on le code. Il contient le contexte, le périmètre de la v1, les données, la méthode de calcul, l'architecture des fichiers, l'interface, le plan de réalisation par blocs et les limites à connaître.
+> Le but de ce document est de fixer ce que fait l'outil carbone des sols, comment il est découpé et dans quel ordre. Il contient le contexte, le périmètre de la v1, les données, la méthode de calcul, l'architecture des fichiers, l'interface, le plan de réalisation par blocs et les limites à connaître.
 
 ## Contexte
 
@@ -42,31 +41,30 @@ L'outil décrit ici répond à une partie de cette demande : **calculer et prés
 
 ### Ce que l'outil ne fait pas (v1)
 
-| Option écartée | Raison |
-|---|---|
-| Carte, webmapping | La cartographie reste dans QGIS (`projet.qgz`). |
-| Couche `DIFF` (changements 2019-2022) | Abandonnée : on compare deux états, pas des polygones de changement. |
+| Option écartée                   | Raison                                                                              |
+| ---------------------------------- | ----------------------------------------------------------------------------------- |
+| Carte, webmapping                  | La cartographie reste dans QGIS (`projet.qgz`).                                   |
 | Zones AU et simulation automatique | L'utilisateur prépare l'OCS GE de sa zone, ou modifie les surfaces dans la grille. |
-| Plusieurs communes en un passage | Un shapefile = une commune. Mode « plusieurs communes » possible plus tard. |
-| Haies | Absentes de l'OCS GE ; elles pèsent entre 6 et 10 % du stock ALDO sur les cinq premières communes du Sicoval vérifiées. |
-| tCO₂e | Seulement des tC en v1. |
-| Zones humides, peupleraies | Exclues par choix (aucune n'apparaît via la table CS×US). |
-| Contrôle du shapefile | On part du principe que l'utilisateur fournit un fichier correct. |
-| Plus de deux états | Deux états maximum. |
+| Plusieurs communes en un passage   | Un shapefile = une commune. Mode « plusieurs communes » possible plus tard.       |
+| Haies                              | Absentes de l'OCS GE ; Non pris en compte ici.                                      |
+| tCO₂e                             | Seulement des tC en v1.                                                             |
+| Zones humides, peupleraies         | Exclues par choix (aucune n'apparaît via la table CS×US).                         |
+| Contrôle du shapefile             | On part du principe que l'utilisateur fournit un fichier correct.                   |
+| Plus de deux états                | Deux états maximum.                                                                |
 
 ### Décisions prises (1er décembre 2026)
 
-| Sujet | Choix |
-|---|---|
-| Entrée | Un shapefile = une commune, choisie dans l'interface ; plus de colonne commune ni de jointure. |
-| Territoire | Toutes les communes de la table ALDO : 34 706 communes de France métropolitaine, hors Corse (94 départements, pas d'outre-mer). |
-| Interface | PyQt5. |
-| Environnement | Env conda dédié `env_carbone`, créé depuis `environment.yml` (bloc 0). |
-| Découpage du code | Plusieurs petits fichiers, un `main.py` qui appelle les autres ; lisibilité avant optimisation. |
-| Bibliothèques | Pas de pandas ni geopandas : Python simple, GDAL pour le shapefile. |
-| Référentiels | L'Excel ALDO est lu une seule fois et converti en 3 CSV ; l'outil ne lit que les CSV. |
-| Développement | Bloc par bloc, chaque bloc validé par Robin avant le suivant. |
-| Camembert (2 décembre 2026) | Dans l'écran d'entrée, sous chaque grille, mis à jour en direct ; 6 groupes au lieu de 12 classes. |
+| Sujet              | Choix                                                                                                                             |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| Entrée            | Un shapefile = une commune, choisie dans l'interface ; plus de colonne commune ni de jointure.                                    |
+| Territoire         | Toutes les communes de la table ALDO : 34 706 communes de France métropolitaine, hors Corse (94 départements, pas d'outre-mer). |
+| Interface          | PyQt5.                                                                                                                            |
+| Environnement      | Env conda dédié `env_carbone`, créé depuis `environment.yml` (bloc 0).                                                    |
+| Découpage du code | Plusieurs petits fichiers, un `main.py` qui appelle les autres ; lisibilité avant optimisation.                                |
+| Bibliothèques     | Pas de pandas ni geopandas : Python simple, GDAL pour le shapefile.                                                               |
+| Référentiels     | L'Excel ALDO est lu une seule fois et converti en 3 CSV ; l'outil ne lit que les CSV.                                             |
+| Développement     | Bloc par bloc, chaque bloc validé avant le suivant.                                                                             |
+| Camembert          | Dans l'écran d'entrée, sous chaque grille, mis à jour en direct ; 6 groupes au lieu de 12 classes.                             |
 
 ---
 
@@ -95,13 +93,13 @@ Dans l'onglet « Résultats » : chiffres clés, tableau du bilan, trois graphiq
 
 ### Fichiers utilisés par l'outil
 
-| Fichier | Rôle |
-|---|---|
+| Fichier                                                                        | Rôle                                                            |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
 | `donnees/brutes/Tables_corres_OCSGE.xlsx`, feuille `tab_corres_aldo_ocsge` | Table (CS × US) vers classe ALDO : 14 couvertures × 20 usages. |
-| même fichier, feuille `stocks_communes_2023` | Stocks de référence ALDO (tC/ha) pour 34 706 communes. |
-| Shapefile fourni par l'utilisateur | État d'occupation du sol d'une commune. |
+| même fichier, feuille `stocks_communes_2023`                                | Stocks de référence ALDO (tC/ha) pour 34 706 communes.         |
+| Shapefile fourni par l'utilisateur                                             | État d'occupation du sol d'une commune.                         |
 
-Les autres couches du projet (RPG, BD Forêt, zones U/AU, zones humides, `DIFF`, communes, contour) servent à QGIS et ne sont pas utilisées par l'outil. Les feuilles `tab_corres_vdt_aldo_ocsol` et `libelle_aldo_verdeterre` ne sont pas utilisées non plus.
+Les autres données du projet (OCS GE du Sicoval, communes, zones U/AU) servent à QGIS, notamment à préparer les shapefiles par commune, et ne sont pas utilisées par l'outil. Les shapefiles `donnees/traitees/ocsge_2019/` et `ocsge_2022/` (un par commune du Sicoval) sont fournis comme exemples, pour essayer l'outil et lancer les tests. Les feuilles `tab_corres_vdt_aldo_ocsol` et `libelle_aldo_verdeterre` ne sont pas utilisées non plus.
 
 ### Format du shapefile attendu
 
@@ -115,28 +113,28 @@ L'utilisateur fait ce prétraitement, l'outil ne le vérifie pas :
 
 Trois CSV dans `donnees/traitees/`, séparateur `;`, UTF-8, décimale `.` :
 
-| Fichier | Contenu |
-|---|---|
-| `classes_aldo.csv` | Dictionnaire des classes : `code` ; `libelle` ; `statut` (retenue, exclue ou sans_stock) ; `nom_excel_stocks` ; `nom_table_cs_us` ; `colonnes_biomasse`. Voir `docs/dictionnaire_classes.md`. |
-| `correspondance_cs_us.csv` | `cs` ; `us` ; `classe` (vide = non comptabilisé). |
-| `coefficients_communes.csv` | `insee` ; `nom` ; puis `<code>_sol` et `<code>_biomasse` pour chacune des 12 classes. Environ 3,4 Mo. |
+| Fichier                       | Contenu                                                                                                                                                                                                     |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `classes_aldo.csv`          | Dictionnaire des classes : `code` ; `libelle` ; `statut` (retenue, exclue ou sans_stock) ; `nom_excel_stocks` ; `nom_table_cs_us` ; `colonnes_biomasse`. Voir `docs/dictionnaire_classes.md`. |
+| `correspondance_cs_us.csv`  | `cs` ; `us` ; `classe` (vide = non comptabilisé).                                                                                                                                                    |
+| `coefficients_communes.csv` | `insee` ; `nom` ; puis `<code>_sol` et `<code>_biomasse` pour chacune des 12 classes. Environ 3,4 Mo.                                                                                               |
 
 ### Classes de sol
 
-| Code normalisé | Nom dans l'Excel (feuille stocks) | Nom dans la table CS×US |
-|---|---|---|
-| `cultures` | cultures | cultures |
-| `prairie_arboree` | prairies zones arborées | prairies.zones.arborées |
-| `prairie_herbacee` | prairies zones herbacées | prairies.zones.herbacées |
-| `prairie_arbustive` | prairies zones arbustives | prairies.zones.arbustives |
-| `verger` | vergers | vergers |
-| `vigne` | vignes | vignes |
-| `artif_impermeabilise` | sols artificiels imperméabilisés | sols.artificiels.imperméabilisés |
-| `artif_arbustif` | sols artificiels arbustifs | sols.artificiels.arbustifs |
-| `artif_arbore` | sols artificiels arborés et buissonants | sols.artificiels.arborés.et.buissonants |
-| `foret_feuillu` | forêt feuillu | forêt.feuillu |
-| `foret_conifere` | forêt conifere | forêt.conifere |
-| `foret_mixte` | forêt mixte | forêt.mixte |
+| Code normalisé          | Nom dans l'Excel (feuille stocks)        | Nom dans la table CS×US                 |
+| ------------------------ | ---------------------------------------- | ---------------------------------------- |
+| `cultures`             | cultures                                 | cultures                                 |
+| `prairie_arboree`      | prairies zones arborées                 | prairies.zones.arborées                 |
+| `prairie_herbacee`     | prairies zones herbacées                | prairies.zones.herbacées                |
+| `prairie_arbustive`    | prairies zones arbustives                | prairies.zones.arbustives                |
+| `verger`               | vergers                                  | vergers                                  |
+| `vigne`                | vignes                                   | vignes                                   |
+| `artif_impermeabilise` | sols artificiels imperméabilisés       | sols.artificiels.imperméabilisés       |
+| `artif_arbustif`       | sols artificiels arbustifs               | sols.artificiels.arbustifs               |
+| `artif_arbore`         | sols artificiels arborés et buissonants | sols.artificiels.arborés.et.buissonants |
+| `foret_feuillu`        | forêt feuillu                           | forêt.feuillu                           |
+| `foret_conifere`       | forêt conifere                          | forêt.conifere                          |
+| `foret_mixte`          | forêt mixte                             | forêt.mixte                             |
 
 Les noms de colonnes complets s'obtiennent en ajoutant `_sol_stock_de_reference_tC_ha-1` (Excel stocks) ou `_sol_stock_de_reference_tC_ha.1` (table CS×US). Les classes **zones humides** et **forêt peupleraie** existent dans l'Excel mais sont marquées « exclues ». Une ligne `non_classe` (eau, sols nus, névés, couples sans classe) complète la liste, à 0 tC/ha.
 
@@ -161,20 +159,20 @@ stock_total (tC)  = somme des stocks de toutes les classes
 
 Valeurs pour une commune standard du Sicoval (zone pédoclimatique 2_2 ; Espanès, en zone 4_2, a des stocks de sol plus faibles pour les cultures, prairies et forêts), à utiliser pour contrôler les résultats :
 
-| Classe | Sol (tC/ha) | Biomasse (tC/ha) | Total (tC/ha) |
-|---|---|---|---|
-| `cultures` | 43 | 0 | 43 |
-| `prairie_herbacee` | 55 | 0 | 55 |
-| `prairie_arbustive` | 55 | 7 | 62 |
-| `prairie_arboree` | 55 | 44 | 99 |
-| `verger` | 46 | 16 | 62 |
-| `vigne` | 39 | 5 | 44 |
-| `artif_impermeabilise` | 30 | 0 | 30 |
-| `artif_arbustif` | 55 | 7 | 62 |
-| `artif_arbore` | 83 | 44 | 127 |
-| `foret_feuillu` | 83 | 109,1 | 192,1 |
-| `foret_conifere` | 83 | 63,3 | 146,3 |
-| `foret_mixte` | 83 | 97,7 | 180,7 |
+| Classe                   | Sol (tC/ha) | Biomasse (tC/ha) | Total (tC/ha) |
+| ------------------------ | ----------- | ---------------- | ------------- |
+| `cultures`             | 43          | 0                | 43            |
+| `prairie_herbacee`     | 55          | 0                | 55            |
+| `prairie_arbustive`    | 55          | 7                | 62            |
+| `prairie_arboree`      | 55          | 44               | 99            |
+| `verger`               | 46          | 16               | 62            |
+| `vigne`                | 39          | 5                | 44            |
+| `artif_impermeabilise` | 30          | 0                | 30            |
+| `artif_arbustif`       | 55          | 7                | 62            |
+| `artif_arbore`         | 83          | 44               | 127           |
+| `foret_feuillu`        | 83          | 109,1            | 192,1         |
+| `foret_conifere`       | 83          | 63,3             | 146,3         |
+| `foret_mixte`          | 83          | 97,7             | 180,7         |
 
 Sur tout le territoire, le sol varie par zone (une dizaine de valeurs par classe en France), la biomasse forestière varie fortement d'une commune à l'autre, et `verger`, `vigne` et `artif_impermeabilise` sont constants. Au Sicoval, 35 communes sur 36 ont des valeurs identiques.
 
@@ -193,8 +191,6 @@ hackathon/
 ├── .gitignore
 ├── projet.qgz
 ├── codes/
-│   ├── proteger_donnees.sh
-│   ├── decouper_ocsge_par_commune.sh   # un shapefile OCS GE par commune
 │   └── outil_carbone/
 │       ├── main.py
 │       ├── config.py
@@ -212,7 +208,7 @@ hackathon/
 ├── docs/
 │   ├── cahier_des_charges.md
 │   ├── dictionnaire_classes.md
-│   ├── 21_MarquePage_OCSGEV6.pdf   # nomenclature OCS GE (CS et US)
+│   ├── marquePage_OCSGE.pdf        # nomenclature OCS GE (CS et US)
 │   └── styles/                     # styles QGIS de l'OCS GE
 ├── tests/
 │   ├── verifier_calcul.py       # exemples à la main + comparaison avec ALDO
@@ -220,8 +216,9 @@ hackathon/
 │   ├── verifier_interface.py    # fenêtre pilotée hors écran (recherche, parcours, saisie, erreurs)
 │   └── verifier_resultats.py    # graphiques, exports CSV/PNG, onglet des résultats
 ├── donnees/
-│   ├── brutes/
-│   └── traitees/                # les 3 CSV de référentiel
+│   ├── brutes/                  # Excel ALDO, OCS GE du Sicoval, communes, zones U/AU (non versionné)
+│   └── traitees/                # les 3 CSV de référentiel, ocsge_2019/ et ocsge_2022/ (exemples), zones AU
+├── membres_du_projet/           # CV des membres de l'équipe
 └── mise_en_page/
 ```
 
@@ -229,21 +226,21 @@ L'outil est un petit programme dans `codes/outil_carbone/`. Seul `preparer_refer
 
 ### Rôle de chaque fichier
 
-| Fichier | Rôle | Dépend de |
-|---|---|---|
-| `main.py` | Une trentaine de lignes : crée l'application, charge les `Referentiels` (message clair si les CSV manquent), ouvre la fenêtre. Aucune logique. | `referentiels`, `interface_principale` |
-| `config.py` | Chemins du projet, noms des champs du shapefile (`CODE_CS`, `CODE_US`), classes retenues et exclues, conversion m² vers ha, couleurs et polices des graphiques, groupes du camembert. | rien |
-| `structures.py` | Les objets qui circulent entre les fichiers : `Classe`, `Commune`, `Coefficient`, `Etat`, `LigneBilan`, `Bilan`, `LigneEcart`, `Ecart`. | rien |
-| `preparer_referentiels.py` | À lancer une fois. Lit l'Excel et écrit les 3 CSV ; normalise les noms ; somme les biomasses des forêts ; affiche un résumé de contrôle. À relancer si ALDO publie une nouvelle version. | `openpyxl`, `config` |
-| `referentiels.py` | À chaque lancement, la classe `Referentiels` lit les CSV et fournit les classes, la table CS×US, la liste des communes et `coefficients_de(insee)`. Lève `CommuneIntrouvable` si la commune est absente. | `config`, `structures` |
-| `source_shapefile.py` | `lire_shapefile(chemin, commune, correspondance, nom_etat)` : ouvre un shapefile, calcule l'aire de chaque polygone, regroupe par couple CS/US, passe aux classes ALDO et renvoie un `Etat`. Indique à GDAL où sont les données PROJ si l'environnement conda n'est pas activé. | GDAL, `config`, `structures` |
-| `calcul.py` | Le seul endroit où se trouvent les formules : `calculer_bilan(etat, coefficients, classes)` et `comparer(bilan_a, bilan_b)`. Ne lit aucun fichier et ne connaît pas la fenêtre ; testable dans un terminal. | `config`, `structures` |
-| `formats.py` | `fr()` : nombres à la française (39 659,5). Partagé par les graphiques, l'export et l'interface. | rien |
-| `graphiques.py` | `figure_stock_par_classe`, `figure_surface_et_carbone`, `figure_ecart`, `figure_message` : renvoient des figures matplotlib, sans fenêtre. `dessiner_camembert` redessine le camembert des surfaces de l'écran d'entrée dans une figure existante. Couleurs et polices dans `config.py`. | matplotlib, `config`, `formats` |
-| `export.py` | `ecrire_csv` (tous les états et l'écart, UTF-8 avec BOM, séparateur « ; ») et `ecrire_figures` (un PNG par graphique, 200 dpi). | `config` |
-| `interface_principale.py` | Fenêtre à deux onglets. Au clic sur « Calculer le bilan » : récupère les états, appelle `calcul.py`, envoie le résultat à l'onglet « Résultats » et garde `bilans` et `ecart`. | PyQt5, `calcul`, `formats`, `interface_entree`, `interface_resultats`, `referentiels` |
-| `interface_entree.py` | `SelecteurCommune` (recherche par nom ou code INSEE, sans accents), `PanneauEtat` (shapefile, « Calculer les surfaces », grille modifiable, camembert des surfaces mis à jour à chaque modification) et `EcranEntree` (commune, deux états, bouton « Calculer le bilan »). | PyQt5, `source_shapefile`, `structures` |
-| `interface_resultats.py` | Onglet « Résultats » : titre, chiffres clés, sous-onglets Tableau / Stock par classe / Surface et carbone / Écart, boutons d'export. | PyQt5, `graphiques`, `export`, `formats` |
+| Fichier                      | Rôle                                                                                                                                                                                                                                                                                                   | Dépend de                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `main.py`                  | Une trentaine de lignes : crée l'application, charge les `Referentiels` (message clair si les CSV manquent), ouvre la fenêtre. Aucune logique.                                                                                                                                                      | `referentiels`, `interface_principale`                                                      |
+| `config.py`                | Chemins du projet, noms des champs du shapefile (`CODE_CS`, `CODE_US`), classes retenues et exclues, conversion m² vers ha, couleurs et polices des graphiques, groupes du camembert.                                                                                                              | rien                                                                                            |
+| `structures.py`            | Les objets qui circulent entre les fichiers : `Classe`, `Commune`, `Coefficient`, `Etat`, `LigneBilan`, `Bilan`, `LigneEcart`, `Ecart`.                                                                                                                                                 | rien                                                                                            |
+| `preparer_referentiels.py` | À lancer une fois. Lit l'Excel et écrit les 3 CSV ; normalise les noms ; somme les biomasses des forêts ; affiche un résumé de contrôle. À relancer si ALDO publie une nouvelle version.                                                                                                         | `openpyxl`, `config`                                                                        |
+| `referentiels.py`          | À chaque lancement, la classe `Referentiels` lit les CSV et fournit les classes, la table CS×US, la liste des communes et `coefficients_de(insee)`. Lève `CommuneIntrouvable` si la commune est absente.                                                                                       | `config`, `structures`                                                                      |
+| `source_shapefile.py`      | `lire_shapefile(chemin, commune, correspondance, nom_etat)` : ouvre un shapefile, calcule l'aire de chaque polygone, regroupe par couple CS/US, passe aux classes ALDO et renvoie un `Etat`. Indique à GDAL où sont les données PROJ si l'environnement conda n'est pas activé.                 | GDAL, `config`, `structures`                                                                |
+| `calcul.py`                | Le seul endroit où se trouvent les formules : `calculer_bilan(etat, coefficients, classes)` et `comparer(bilan_a, bilan_b)`. Ne lit aucun fichier et ne connaît pas la fenêtre ; testable dans un terminal.                                                                                      | `config`, `structures`                                                                      |
+| `formats.py`               | `fr()` : nombres à la française (39 659,5). Partagé par les graphiques, l'export et l'interface.                                                                                                                                                                                                   | rien                                                                                            |
+| `graphiques.py`            | `figure_stock_par_classe`, `figure_surface_et_carbone`, `figure_ecart`, `figure_message` : renvoient des figures matplotlib, sans fenêtre. `dessiner_camembert` redessine le camembert des surfaces de l'écran d'entrée dans une figure existante. Couleurs et polices dans `config.py`. | matplotlib, `config`, `formats`                                                             |
+| `export.py`                | `ecrire_csv` (tous les états et l'écart, UTF-8 avec BOM, séparateur « ; ») et `ecrire_figures` (un PNG par graphique, 200 dpi).                                                                                                                                                                | `config`                                                                                      |
+| `interface_principale.py`  | Fenêtre à deux onglets. Au clic sur « Calculer le bilan » : récupère les états, appelle `calcul.py`, envoie le résultat à l'onglet « Résultats » et garde `bilans` et `ecart`.                                                                                                        | PyQt5, `calcul`, `formats`, `interface_entree`, `interface_resultats`, `referentiels` |
+| `interface_entree.py`      | `SelecteurCommune` (recherche par nom ou code INSEE, sans accents), `PanneauEtat` (shapefile, « Calculer les surfaces », grille modifiable, camembert des surfaces mis à jour à chaque modification) et `EcranEntree` (commune, deux états, bouton « Calculer le bilan »).                 | PyQt5, `source_shapefile`, `structures`                                                     |
+| `interface_resultats.py`   | Onglet « Résultats » : titre, chiffres clés, sous-onglets Tableau / Stock par classe / Surface et carbone / Écart, boutons d'export.                                                                                                                                                               | PyQt5, `graphiques`, `export`, `formats`                                                  |
 
 Règle : l'interface ne calcule rien et le calcul ne dessine rien. On peut ainsi changer de bibliothèque d'interface sans toucher à `calcul.py`.
 
@@ -273,12 +270,12 @@ saisie à la main -----------------^
 
 ### Bibliothèques
 
-| Bibliothèque | Usage | Fichier |
-|---|---|---|
-| GDAL (`osgeo`) | Lire le shapefile, aires des polygones | `source_shapefile.py` |
-| PyQt5 | Fenêtre | `interface_*.py` |
-| matplotlib | Graphiques | `graphiques.py` |
-| openpyxl | Lire l'Excel, une seule fois | `preparer_referentiels.py` |
+| Bibliothèque    | Usage                                  | Fichier                      |
+| ---------------- | -------------------------------------- | ---------------------------- |
+| GDAL (`osgeo`) | Lire le shapefile, aires des polygones | `source_shapefile.py`      |
+| PyQt5            | Fenêtre                               | `interface_*.py`           |
+| matplotlib       | Graphiques                             | `graphiques.py`            |
+| openpyxl         | Lire l'Excel, une seule fois           | `preparer_referentiels.py` |
 
 ---
 
@@ -322,11 +319,11 @@ Boutons : exporter le tableau (CSV), exporter les graphiques (PNG). Les exports 
 
 **Couleurs et polices.** Police Lato, couleurs de `outils/references/charte_graphique.md` (encre pour le texte, gris, filet pour le quadrillage, noisette pour le carbone, rouille pour la diminution). La charte n'a pas encore de palette pour les graphiques, et ses teintes brunes sont trop proches pour distinguer deux séries (validateur de la méthode dataviz : écart insuffisant pour les daltoniens). Choix faits :
 
-| Rôle | Couleur | Validation |
-|---|---|---|
-| Carbone du sol / de la biomasse | noisette `#7A4B2A` / même teinte plus claire `#C79A72` | dégradé d'une teinte, tous les contrôles passent |
-| Part de la surface | gris de la charte éclairci `#9A9086` | contraste 3,1:1 sur blanc |
-| Diminution / augmentation | rouille `#B8592F` / **bleu `#2F77BF`, ajouté, absent de la charte** | écart pour daltoniens 21 (cible 8), vision normale 26 (cible 15) |
+| Rôle                           | Couleur                                                                        | Validation                                                        |
+| ------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| Carbone du sol / de la biomasse | noisette `#7A4B2A` / même teinte plus claire `#C79A72`                    | dégradé d'une teinte, tous les contrôles passent               |
+| Part de la surface              | gris de la charte éclairci `#9A9086`                                        | contraste 3,1:1 sur blanc                                         |
+| Diminution / augmentation       | rouille `#B8592F` / **bleu `#2F77BF`, ajouté, absent de la charte** | écart pour daltoniens 21 (cible 8), vision normale 26 (cible 15) |
 
 Le bleu est une proposition à valider : s'il convient, l'ajouter à la charte (case « Graphiques et visualisations de données »). Pas d'infobulle au survol en v1 : toutes les valeurs sont dans l'onglet « Tableau ».
 
@@ -336,14 +333,14 @@ Le bleu est une proposition à valider : s'il convient, l'ajouter à la charte (
 
 On code bloc par bloc ; chaque bloc se termine par une validation de Robin avant de passer au suivant.
 
-| Bloc | Contenu | Terminé quand |
-|---|---|---|
-| 0. Mise en place et référentiels | `environment.yml` et env `env_carbone` ; `config.py` ; `preparer_referentiels.py` ; les 3 CSV ; `docs/dictionnaire_classes.md` | Le résumé affiche 34 706 communes et 12 classes ; deux communes (dont Espanès) vérifiées à la main contre l'Excel. |
-| 1. Cœur de calcul | `structures.py`, `referentiels.py`, `calcul.py`, `tests/verifier_calcul.py` | Dans un terminal, le bilan d'un `Etat` saisi à la main est juste ; avec les surfaces ALDO d'une commune, on retrouve les `stock_total_tC` ALDO des 10 classes qui suivent la formule. |
-| 2. Lecture du shapefile | `source_shapefile.py`, `tests/verifier_shapefile.py` | Sur les 72 shapefiles par commune (2019 et 2022), les surfaces par classe égalent une requête SQL de GDAL et le total égale la surface de la commune ; démonstration sur Lacroix-Falgarde. |
-| 3. Interface d'entrée | `main.py`, `interface_principale.py`, `interface_entree.py`, `tests/verifier_interface.py` | On choisit la commune, on charge un shapefile, on corrige la grille, on lance le calcul et on obtient le bilan (d'abord en texte, remplacé par l'onglet « Résultats » au bloc 4). |
-| 4. Résultats | `graphiques.py`, `interface_resultats.py`, `export.py`, `formats.py`, `tests/verifier_resultats.py` | Tableau, trois graphiques et exports fonctionnent, avec un et deux états. |
-| 5. Finitions | Mode d'emploi dans le README, prétraitement QGIS pas à pas, documentation des classes présentes ou absentes, aperçu du README | Une personne extérieure peut installer et utiliser l'outil avec le README seul. |
+| Bloc                               | Contenu                                                                                                                                  | Terminé quand                                                                                                                                                                                 |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0. Mise en place et référentiels | `environment.yml` et env `env_carbone` ; `config.py` ; `preparer_referentiels.py` ; les 3 CSV ; `docs/dictionnaire_classes.md` | Le résumé affiche 34 706 communes et 12 classes ; deux communes (dont Espanès) vérifiées à la main contre l'Excel.                                                                       |
+| 1. Cœur de calcul                 | `structures.py`, `referentiels.py`, `calcul.py`, `tests/verifier_calcul.py`                                                      | Dans un terminal, le bilan d'un `Etat` saisi à la main est juste ; avec les surfaces ALDO d'une commune, on retrouve les `stock_total_tC` ALDO des 10 classes qui suivent la formule.     |
+| 2. Lecture du shapefile            | `source_shapefile.py`, `tests/verifier_shapefile.py`                                                                                 | Sur les 72 shapefiles par commune (2019 et 2022), les surfaces par classe égalent une requête SQL de GDAL et le total égale la surface de la commune ; démonstration sur Lacroix-Falgarde. |
+| 3. Interface d'entrée             | `main.py`, `interface_principale.py`, `interface_entree.py`, `tests/verifier_interface.py`                                       | On choisit la commune, on charge un shapefile, on corrige la grille, on lance le calcul et on obtient le bilan (d'abord en texte, remplacé par l'onglet « Résultats » au bloc 4).          |
+| 4. Résultats                      | `graphiques.py`, `interface_resultats.py`, `export.py`, `formats.py`, `tests/verifier_resultats.py`                            | Tableau, trois graphiques et exports fonctionnent, avec un et deux états.                                                                                                                     |
+| 5. Finitions                       | Mode d'emploi dans le README, prétraitement QGIS pas à pas, documentation des classes présentes ou absentes, aperçu du README        | Une personne extérieure peut installer et utiliser l'outil avec le README seul.                                                                                                               |
 
 **Avancement** :
 
@@ -370,17 +367,17 @@ Prochaine action : nettoyage du projet et petites options demandés par Robin, p
 - **Classes sans stock.** Eau (CS1.2.2), sols nus (CS1.2.1) et névés (CS1.2.3) n'ont aucune classe ALDO : leur surface apparaît en « non classé », à 0 tC.
 - **Aires planimétriques.** Les surfaces sont calculées sur le plan du SCR du fichier (Lambert-93), ce qui donne de 0,08 à 0,10 % de plus que l'aire ellipsoïdale `$area` de QGIS (610,36 ha contre 609,86 ha à Lacroix-Falgarde). Négligeable pour le carbone ; pour comparer avec QGIS, utiliser `area($geometry)`.
 - **Prétraitement.** Un shapefile non découpé ou en degrés donne des résultats faux sans alerte (pas de contrôle en v1).
-- **Versionnement des données.** `donnees/brutes/` (environ 94 Mo, dont 24 Mo pour l'Excel) n'est pas versionné (`.gitignore`) : il faut le copier à part. À rouvrir si le dépôt doit être autonome. Les 3 CSV de `donnees/traitees/` (environ 3,4 Mo) sont versionnés.
+- **Versionnement des données.** `donnees/brutes/` (environ 85 Mo, dont 24 Mo pour l'Excel) n'est pas versionné (`.gitignore`) : il faut le copier à part. À rouvrir si le dépôt doit être autonome. Les 3 CSV de `donnees/traitees/` (environ 3,4 Mo) et les shapefiles d'exemple `ocsge_2019/` et `ocsge_2022/` (environ 90 Mo) sont versionnés.
 
 ## Glossaire
 
-| Terme | Sens |
-|---|---|
-| ALDO | Outil de l'ADEME qui estime les stocks et flux de carbone d'un territoire. |
-| OCS GE | Occupation du sol à grande échelle de l'IGN, décrite par une couverture (CS) et un usage (US). |
-| CS, US | Code de couverture du sol et code d'usage du sol dans l'OCS GE. |
-| tC/ha | Tonnes de carbone par hectare. |
-| AU | Zone à urbaniser d'un PLU. |
-| PCAET | Plan climat-air-énergie territorial. |
-| AUAT | Agence d'urbanisme et d'aménagement Toulouse aire métropolitaine. |
+| Terme   | Sens                                                                                                                                              |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ALDO    | Outil de l'ADEME qui estime les stocks et flux de carbone d'un territoire.                                                                        |
+| OCS GE  | Occupation du sol à grande échelle de l'IGN, décrite par une couverture (CS) et un usage (US).                                                 |
+| CS, US  | Code de couverture du sol et code d'usage du sol dans l'OCS GE.                                                                                   |
+| tC/ha   | Tonnes de carbone par hectare.                                                                                                                    |
+| AU      | Zone à urbaniser d'un PLU.                                                                                                                       |
+| PCAET   | Plan climat-air-énergie territorial.                                                                                                             |
+| AUAT    | Agence d'urbanisme et d'aménagement Toulouse aire métropolitaine.                                                                               |
 | dataviz | Méthode de création de graphiques utilisée par Claude, avec un script qui contrôle que les couleurs restent distinguables par les daltoniens. |

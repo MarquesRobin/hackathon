@@ -5,9 +5,12 @@ __pycache__/
 # Secrets et environnements locaux
 .env
 
-# Données brutes (environ 94 Mo) : non versionnées pour l'instant, à copier à part.
-# Pour les versionner plus tard, retirer la ligne ci-dessous.
-donnees/brutes/
+# Fichiers de travail locaux, non versionnés
+tests/
+/CLAUDE.md
+/MEMOIRE_VIVE.md
 
-# Shapefiles OCS GE découpés par commune (dérivés des données brutes, une soixantaine de Mo)
-donnees/traitees/ocsge_*/
+# Données brutes (environ 85 Mo) : non versionnées pour l'instant, à copier à part.
+# Pour les versionner plus tard, retirer la ligne ci-dessous.
+# Les shapefiles d'exemple donnees/traitees/ocsge_2019/ et ocsge_2022/ (environ 90 Mo) sont versionnés.
+donnees/brutes/
