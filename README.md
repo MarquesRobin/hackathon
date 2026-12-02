@@ -27,11 +27,11 @@ L'AUAT veut une vision infracommunale des stocks de carbone du sol du Sicoval en
 
 Le dépôt réunit les projets de l'équipe. Chacun a son dossier dans `codes/` et sa documentation dans `docs/` ; seul l'outil carbone expert est détaillé dans ce README.
 
-| Projet               | Rôle                                                                                                                         | Code                            | Documentation                                    |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------ |
-| Outil carbone expert | Outil Python à interface graphique : bilan carbone du sol d'une commune pour un ou deux états d'occupation du sol (ce README) | `codes/outil_carbone_expert/`   | `docs/outil_carbone_expert/`, `docs/generale/`   |
-| FME                  | Chaîne de traitement qui calcule le taux de carbone sur les cartes à partir de shapefiles                                      | `codes/FME/`                    | `docs/FME/`                                      |
-| Outil carbone public | Moteur de rendu graphique qui fait des calculs proches de ceux de l'outil expert, en plus simple et avec un rendu web          | `codes/outil_carbone_publique/` | `docs/outil_carbone_publique/`                   |
+| Projet               | Rôle                                                                                                                           | Code                              | Documentation                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------- |
+| Outil carbone expert | Outil Python à interface graphique : bilan carbone du sol d'une commune pour un ou deux états d'occupation du sol (ce README) | `codes/outil_carbone_expert/`   | `docs/outil_carbone_expert/`, `docs/generale/` |
+| FME                  | Chaîne de traitement qui calcule le taux de carbone sur les cartes à partir de shapefiles                                     | `codes/FME/`                    | `docs/FME/`                                      |
+| Outil carbone public | Moteur de rendu graphique qui fait des calculs proches de ceux de l'outil expert, en plus simple et avec un rendu web           | `codes/outil_carbone_publique/` | `docs/outil_carbone_publique/`                   |
 
 Les documents communs (cahier des charges, nomenclature OCS GE) sont dans `docs/generale/`. Les moteurs de rendu de nos cartes sont dans un autre dépôt GitHub, dont le lien est dans `mise_en_page/lien/`.
 
@@ -50,7 +50,7 @@ Fonctionnalités de la v1 :
 | Composant        | Rôle                                                                   |
 | ---------------- | ----------------------------------------------------------------------- |
 | QGIS             | Visualisation, prétraitement des shapefiles (découpage), cartographie |
-| Python 3         | Langage de l'outil (`codes/outil_carbone_expert/`)                           |
+| Python 3         | Langage de l'outil (`codes/outil_carbone_expert/`)                    |
 | GDAL (`osgeo`) | Lecture des shapefiles et calcul des surfaces                           |
 | PyQt5            | Interface graphique                                                     |
 | matplotlib       | Graphiques                                                              |
@@ -123,48 +123,21 @@ hackathon/
 
 **Exemples** : `traitees/ocsge_2019/` et `traitees/ocsge_2022/` (un shapefile par commune du Sicoval, environ 90 Mo en tout) sont versionnés pour essayer l'outil et lancer les tests.
 
-| Fichier                                        | Format     | SCR       | Source                                    | Description                                                                                                 |
-| ---------------------------------------------- | ---------- | --------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `brutes/OCSGENG_2019_Sicoval`                  | Shapefile  | EPSG:2154 | IGN, OCS GE NG [à confirmer]              | Occupation du sol 2019 du Sicoval, 29 271 polygones (`CODE_CS`, `CODE_US`), découpée par commune pour produire `ocsge_2019/` |
-| `brutes/OCSGENG_2022_Sicoval`                  | Shapefile  | EPSG:2154 | IGN, OCS GE NG [à confirmer]              | Occupation du sol 2022, 29 971 polygones, découpée par commune pour produire `ocsge_2022/`                  |
-| `brutes/communes_bdtopo_ca_du_sicoval`         | Shapefile  | EPSG:2154 | IGN, BD TOPO [à confirmer]                | 36 communes du Sicoval, servent à découper l'OCS GE                                                         |
-| `brutes/zone_U_AU_Sicoval_Octobre_2026.gpkg`   | GeoPackage | EPSG:2154 | Géoportail de l'urbanisme [à confirmer]   | 609 zones U, AU et N des PLU, affichées dans le projet QGIS, non utilisées par l'outil                      |
-| `brutes/Tables_corres_OCSGE.xlsx`              | Excel      | —         | ADEME, ALDO (stocks 2023)                 | Table CS×US vers classes ALDO et stocks de référence de 34 706 communes : **utilisé par l'outil**           |
-| `traitees/ocsge_2019/`, `traitees/ocsge_2022/` | Shapefiles | EPSG:2154 | produits à partir de l'OCS GE             | 36 shapefiles par commune du Sicoval (`insee_<code>.shp`) : exemples d'entrée de l'outil                    |
-| `traitees/donnees_AU_2019`, `donnees_AU_2022`  | Shapefile  | EPSG:2154 | produits à partir de l'OCS GE             | OCS GE découpée sur des zones AU (48 et 54 polygones, 60,02 ha), affichée dans le projet QGIS              |
-| `traitees/classes_aldo.csv`                    | CSV        | —         | produit par `preparer_referentiels.py`    | Dictionnaire des 12 classes retenues, des 2 exclues et de `non_classe`                                      |
-| `traitees/correspondance_cs_us.csv`            | CSV        | —         | produit par `preparer_referentiels.py`    | Classe ALDO de chacun des 280 couples (CS, US)                                                              |
-| `traitees/coefficients_communes.csv`           | CSV        | —         | produit par `preparer_referentiels.py`    | Stocks de référence (sol, biomasse) des 12 classes pour 34 706 communes                                     |
+| Fichier                                            | Format     | SCR       | Source                                    | Description                                                                                                                          |
+| -------------------------------------------------- | ---------- | --------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `brutes/OCSGENG_2019_Sicoval`                    | Shapefile  | EPSG:2154 | IGN, OCS GE NG [à confirmer]             | Occupation du sol 2019 du Sicoval, 29 271 polygones (`CODE_CS`, `CODE_US`), découpée par commune pour produire `ocsge_2019/` |
+| `brutes/OCSGENG_2022_Sicoval`                    | Shapefile  | EPSG:2154 | IGN, OCS GE NG [à confirmer]             | Occupation du sol 2022, 29 971 polygones, découpée par commune pour produire `ocsge_2022/`                                       |
+| `brutes/communes_bdtopo_ca_du_sicoval`           | Shapefile  | EPSG:2154 | IGN, BD TOPO [à confirmer]               | 36 communes du Sicoval, servent à découper l'OCS GE                                                                                |
+| `brutes/zone_U_AU_Sicoval_Octobre_2026.gpkg`     | GeoPackage | EPSG:2154 | Géoportail de l'urbanisme [à confirmer] | 609 zones U, AU et N des PLU, affichées dans le projet QGIS, non utilisées par l'outil                                             |
+| `brutes/Tables_corres_OCSGE.xlsx`                | Excel      | —        | ADEME, ALDO (stocks 2023)                 | Table CS×US vers classes ALDO et stocks de référence de 34 706 communes : **utilisé par l'outil**                          |
+| `traitees/ocsge_2019/`, `traitees/ocsge_2022/` | Shapefiles | EPSG:2154 | produits à partir de l'OCS GE            | 36 shapefiles par commune du Sicoval (`insee_<code>.shp`) : exemples d'entrée de l'outil                                          |
+| `traitees/donnees_AU_2019`, `donnees_AU_2022`  | Shapefile  | EPSG:2154 | produits à partir de l'OCS GE            | OCS GE découpée sur des zones AU (48 et 54 polygones, 60,02 ha), affichée dans le projet QGIS                                     |
+| `traitees/classes_aldo.csv`                      | CSV        | —        | produit par `preparer_referentiels.py`  | Dictionnaire des 12 classes retenues, des 2 exclues et de `non_classe`                                                             |
+| `traitees/correspondance_cs_us.csv`              | CSV        | —        | produit par `preparer_referentiels.py`  | Classe ALDO de chacun des 280 couples (CS, US)                                                                                       |
+| `traitees/coefficients_communes.csv`             | CSV        | —        | produit par `preparer_referentiels.py`  | Stocks de référence (sol, biomasse) des 12 classes pour 34 706 communes                                                            |
 
-## Notes et problèmes rencontrés
+## Auteurs
 
-- La table ALDO 2023 repose sur la couche communale de 2018 : une commune récemment fusionnée peut manquer.
-- La table ALDO contient 94 départements : ni la Corse, ni l'outre-mer.
-- Sans `conda activate env_carbone`, GDAL ne trouve pas les données de PROJ (erreur « proj_identify »). `source_shapefile.py` les indique lui-même, mais il vaut mieux activer l'environnement.
-- Dans les tableaux et les textes affichés par Qt, le vrai signe moins « − » (U+2212) fait planter l'environnement : on y écrit le tiret ordinaire, et « − » seulement dans les graphiques.
-- La charte graphique n'a pas de palette pour les graphiques et ses teintes brunes sont trop proches pour distinguer deux séries : les graphiques ajoutent un bleu pour l'augmentation (proposition à valider, voir le cahier des charges).
-- Les surfaces sont calculées sur le plan Lambert-93 : elles dépassent de 0,08 à 0,10 % l'aire ellipsoïdale `$area` de QGIS. Pour comparer avec QGIS, utiliser `area($geometry)`.
-- Les noms de colonnes diffèrent entre la table CS×US (points et suffixe `.1`) et la feuille des stocks (espaces et suffixe `-1`) ; un dictionnaire des classes fait le lien.
-- Les valeurs de la feuille des stocks sont stockées en texte dans l'Excel : conversion nécessaire.
-- 724 polygones OCS GE (2,4 %) chevauchent plusieurs communes mais couvrent 48,7 % de la surface : on découpe l'OCS GE par la commune au lieu de faire une jointure par localisation.
-- Dans l'Excel ALDO, les deux classes de sols artificiels (imperméabilisés et arbustifs) affichent la même surface, répartie en interne à 80 / 20 : cela ne concerne pas l'outil, qui classe chaque polygone OCS GE dans une seule classe.
+**Sidney NDOUDI, Suzanne Butler, Abdou Lahat Guene, Abdoul Aziz Diallo, Manon Mosca, Robin Marques**
 
-## Feuille de route
-
-- [X] Cahier des charges
-- [X] Bloc 0 : environnement et référentiels
-- [X] Bloc 1 : cœur de calcul
-- [X] Bloc 2 : lecture du shapefile
-- [X] Bloc 3 : interface d'entrée
-- [X] Bloc 4 : résultats, graphiques et exports
-- [ ] Bloc 5 : finitions et documentation
-
-## Licence
-
-Projet de hackathon, pas de licence pour l'instant [à définir]. Données sources : ADEME (ALDO), IGN, Géoportail de l'urbanisme [licence de chaque producteur à confirmer].
-
-## Auteur
-
-**Robin Marques**
-
-Projet de hackathon sur la commande de l'AUAT pour le PCAET du Sicoval [formation et module à compléter].
+Projet de hackathon sur la commande de l'AUAT pour le PCAET du Sicoval.
