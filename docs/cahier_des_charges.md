@@ -2,7 +2,7 @@
 title: Cahier des charges — outil carbone des sols
 author: Robin Marques
 date: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 type: plan
 status: active
 tags:
@@ -33,7 +33,7 @@ L'outil décrit ici répond à une partie de cette demande : **calculer et prés
 
 ### Ce que l'outil fait
 
-- Demander une **commune** (toute la France) et un ou deux **états** d'occupation du sol, par exemple 2019 et 2022.
+- Demander une **commune** (parmi celles du référentiel ALDO) et un ou deux **états** d'occupation du sol, par exemple 2019 et 2022.
 - Pour chaque état : lire un shapefile OCS GE et le transformer en surfaces par classe de sol, ou laisser l'utilisateur saisir les surfaces directement.
 - Laisser l'utilisateur corriger les surfaces avant le calcul.
 - Calculer le stock de carbone par classe et au total, en tC.
@@ -74,7 +74,7 @@ L'outil décrit ici répond à une partie de cette demande : **calculer et prés
 
 ### Bloc 1 — Entrée
 
-La commune se choisit en haut de la fenêtre, dans la liste de toutes les communes du référentiel (recherche par nom ou code INSEE). Pour chaque état, deux façons de remplir la grille de surfaces :
+La commune se choisit en haut de l'onglet « Entrée », dans la liste de toutes les communes du référentiel (recherche par nom ou code INSEE). Pour chaque état, deux façons de remplir la grille de surfaces :
 
 - choisir un shapefile puis cliquer sur « Calculer les surfaces » : l'outil lit les polygones, calcule leur surface, les regroupe par classe et remplit la grille ;
 - ou remplir la grille directement, à partir de zéro (prédiction, scénario).
@@ -87,7 +87,7 @@ Dans les deux cas, les surfaces restent modifiables avant le calcul. L'état 2 e
 
 ### Bloc 3 — Restitution
 
-Dans la fenêtre : tableau du bilan, trois graphiques, boutons d'export. Voir « Interface ».
+Dans l'onglet « Résultats » : chiffres clés, tableau du bilan, trois graphiques, boutons d'export. Voir « Interface ».
 
 ---
 
@@ -140,7 +140,7 @@ Trois CSV dans `donnees/traitees/`, séparateur `;`, UTF-8, décimale `.` :
 
 Les noms de colonnes complets s'obtiennent en ajoutant `_sol_stock_de_reference_tC_ha-1` (Excel stocks) ou `_sol_stock_de_reference_tC_ha.1` (table CS×US). Les classes **zones humides** et **forêt peupleraie** existent dans l'Excel mais sont marquées « exclues ». Une ligne `non_classe` (eau, sols nus, névés, couples sans classe) complète la liste, à 0 tC/ha.
 
-Au Sicoval, 11 de ces 12 classes apparaissent (`prairie_arboree` est absente). Cela ne gêne pas le calcul ; ce sera précisé dans la documentation.
+Au Sicoval, 11 de ces 12 classes apparaissent (`prairie_arboree` est absente). Cela ne gêne pas le calcul (voir `docs/dictionnaire_classes.md`).
 
 ---
 
@@ -189,7 +189,8 @@ hackathon/
 ├── README.md
 ├── CLAUDE.md
 ├── MEMOIRE_VIVE.md
-├── environment.yml              # créé au bloc 0
+├── environment.yml              # environnement conda env_carbone
+├── .gitignore
 ├── projet.qgz
 ├── codes/
 │   ├── proteger_donnees.sh
@@ -210,7 +211,9 @@ hackathon/
 │       └── interface_resultats.py
 ├── docs/
 │   ├── cahier_des_charges.md
-│   └── dictionnaire_classes.md
+│   ├── dictionnaire_classes.md
+│   ├── 21_MarquePage_OCSGEV6.pdf   # nomenclature OCS GE (CS et US)
+│   └── styles/                     # styles QGIS de l'OCS GE
 ├── tests/
 │   ├── verifier_calcul.py       # exemples à la main + comparaison avec ALDO
 │   ├── verifier_shapefile.py    # lecture des shapefiles (fabriqué + 72 fichiers par commune)
@@ -229,7 +232,7 @@ L'outil est un petit programme dans `codes/outil_carbone/`. Seul `preparer_refer
 | Fichier | Rôle | Dépend de |
 |---|---|---|
 | `main.py` | Une trentaine de lignes : crée l'application, charge les `Referentiels` (message clair si les CSV manquent), ouvre la fenêtre. Aucune logique. | `referentiels`, `interface_principale` |
-| `config.py` | Chemins du projet, noms des champs du shapefile (`CODE_CS`, `CODE_US`), classes exclues, conversion m² vers ha, couleurs des classes. | rien |
+| `config.py` | Chemins du projet, noms des champs du shapefile (`CODE_CS`, `CODE_US`), classes retenues et exclues, conversion m² vers ha, couleurs et polices des graphiques, groupes du camembert. | rien |
 | `structures.py` | Les objets qui circulent entre les fichiers : `Classe`, `Commune`, `Coefficient`, `Etat`, `LigneBilan`, `Bilan`, `LigneEcart`, `Ecart`. | rien |
 | `preparer_referentiels.py` | À lancer une fois. Lit l'Excel et écrit les 3 CSV ; normalise les noms ; somme les biomasses des forêts ; affiche un résumé de contrôle. À relancer si ALDO publie une nouvelle version. | `openpyxl`, `config` |
 | `referentiels.py` | À chaque lancement, la classe `Referentiels` lit les CSV et fournit les classes, la table CS×US, la liste des communes et `coefficients_de(insee)`. Lève `CommuneIntrouvable` si la commune est absente. | `config`, `structures` |
@@ -238,7 +241,7 @@ L'outil est un petit programme dans `codes/outil_carbone/`. Seul `preparer_refer
 | `formats.py` | `fr()` : nombres à la française (39 659,5). Partagé par les graphiques, l'export et l'interface. | rien |
 | `graphiques.py` | `figure_stock_par_classe`, `figure_surface_et_carbone`, `figure_ecart`, `figure_message` : renvoient des figures matplotlib, sans fenêtre. `dessiner_camembert` redessine le camembert des surfaces de l'écran d'entrée dans une figure existante. Couleurs et polices dans `config.py`. | matplotlib, `config`, `formats` |
 | `export.py` | `ecrire_csv` (tous les états et l'écart, UTF-8 avec BOM, séparateur « ; ») et `ecrire_figures` (un PNG par graphique, 200 dpi). | `config` |
-| `interface_principale.py` | Fenêtre à deux onglets. Au clic sur « Calculer le bilan » : récupère les états, appelle `calcul.py`, affiche le résultat (texte provisoire en attendant `interface_resultats.py`) et garde `bilans` et `ecart` pour les graphiques. | PyQt5, `calcul`, `interface_entree`, `referentiels` |
+| `interface_principale.py` | Fenêtre à deux onglets. Au clic sur « Calculer le bilan » : récupère les états, appelle `calcul.py`, envoie le résultat à l'onglet « Résultats » et garde `bilans` et `ecart`. | PyQt5, `calcul`, `formats`, `interface_entree`, `interface_resultats`, `referentiels` |
 | `interface_entree.py` | `SelecteurCommune` (recherche par nom ou code INSEE, sans accents), `PanneauEtat` (shapefile, « Calculer les surfaces », grille modifiable, camembert des surfaces mis à jour à chaque modification) et `EcranEntree` (commune, deux états, bouton « Calculer le bilan »). | PyQt5, `source_shapefile`, `structures` |
 | `interface_resultats.py` | Onglet « Résultats » : titre, chiffres clés, sous-onglets Tableau / Stock par classe / Surface et carbone / Écart, boutons d'export. | PyQt5, `graphiques`, `export`, `formats` |
 
@@ -308,6 +311,7 @@ saisie à la main -----------------^
 Écran d'entrée : la commune se cherche par son nom ou son code INSEE, avec ou sans accents ; le contenu défile sur un petit écran, le bouton « Calculer le bilan » reste visible. Les surfaces sont en hectares, arrondies à 0,0001 ha (1 m²). La ligne « Eau et non classé » et le total ne se modifient pas. L'état 2 s'active en cochant sa case.
 
 Sous chaque grille, un **camembert de la surface** se redessine à chaque modification (vue graphique de ce qu'on saisit). Les 12 classes y sont regroupées en 6 parts : eau et non classé ; sols artificiels imperméabilisés ; sols artificiels végétalisés (arbustifs, arborés et buissonnants) ; cultures, vergers et vignes ; prairies ; forêts. Un camembert se lit mal au-delà de 6 parts et ne permet pas de comparer des valeurs proches : le détail par classe reste dans la grille, dans la légende (surface et part de chaque groupe) et dans les graphiques de l'onglet « Résultats ». Chaque groupe garde toujours la même couleur (palette de référence de la méthode dataviz, validée dans cet ordre : écart pour daltoniens 9,1, vision normale 19,6 ; trois teintes ont un contraste inférieur à 3:1 sur blanc, compensé par les pourcentages sur les parts, la légende chiffrée et la grille). Les groupes sont définis dans `config.py` (`GROUPES_CAMEMBERT`).
+
 Onglet « Résultats » : le titre (la commune), une rangée de chiffres clés (le stock total de chaque état, et l'écart avec son pourcentage), puis quatre sous-onglets. « Tableau » : pour chaque état, surface, stock du sol, stock de la biomasse, stock total et part du stock, plus l'écart de surface et de stock avec deux états. Les trois autres sont des graphiques :
 
 1. **Stock par classe** : barres empilées sol + biomasse, une rangée par classe, un panneau par état.
@@ -337,7 +341,7 @@ On code bloc par bloc ; chaque bloc se termine par une validation de Robin avant
 | 0. Mise en place et référentiels | `environment.yml` et env `env_carbone` ; `config.py` ; `preparer_referentiels.py` ; les 3 CSV ; `docs/dictionnaire_classes.md` | Le résumé affiche 34 706 communes et 12 classes ; deux communes (dont Espanès) vérifiées à la main contre l'Excel. |
 | 1. Cœur de calcul | `structures.py`, `referentiels.py`, `calcul.py`, `tests/verifier_calcul.py` | Dans un terminal, le bilan d'un `Etat` saisi à la main est juste ; avec les surfaces ALDO d'une commune, on retrouve les `stock_total_tC` ALDO des 10 classes qui suivent la formule. |
 | 2. Lecture du shapefile | `source_shapefile.py`, `tests/verifier_shapefile.py` | Sur les 72 shapefiles par commune (2019 et 2022), les surfaces par classe égalent une requête SQL de GDAL et le total égale la surface de la commune ; démonstration sur Lacroix-Falgarde. |
-| 3. Interface d'entrée | `main.py`, `interface_principale.py`, `interface_entree.py`, `tests/verifier_interface.py` | On choisit la commune, on charge un shapefile, on corrige la grille, on lance le calcul et on obtient le bilan (affichage provisoire). |
+| 3. Interface d'entrée | `main.py`, `interface_principale.py`, `interface_entree.py`, `tests/verifier_interface.py` | On choisit la commune, on charge un shapefile, on corrige la grille, on lance le calcul et on obtient le bilan (d'abord en texte, remplacé par l'onglet « Résultats » au bloc 4). |
 | 4. Résultats | `graphiques.py`, `interface_resultats.py`, `export.py`, `formats.py`, `tests/verifier_resultats.py` | Tableau, trois graphiques et exports fonctionnent, avec un et deux états. |
 | 5. Finitions | Mode d'emploi dans le README, prétraitement QGIS pas à pas, documentation des classes présentes ou absentes, aperçu du README | Une personne extérieure peut installer et utiliser l'outil avec le README seul. |
 
@@ -347,12 +351,11 @@ On code bloc par bloc ; chaque bloc se termine par une validation de Robin avant
 - Bloc 1 terminé le 1er décembre 2026 : exemples calculés à la main justes (Ayguesvives, Espanès) ; avec les surfaces ALDO des 34 706 communes, on retrouve les `stock_total_tC` ALDO des 10 classes comparables, à 0,003 tC près au maximum (forêts).
 - Bloc 2 terminé le 2 décembre 2026 : surfaces des 72 shapefiles par commune égales à une requête SQL de GDAL (écart de l'ordre de 10⁻¹⁰ ha) et à la surface de chaque commune ; shapefile fabriqué lu juste (polygone troué, multipolygone, couple inconnu).
 - Bloc 3 terminé le 2 décembre 2026 : la fenêtre, pilotée hors écran, passe le parcours complet (recherche de commune, deux shapefiles, correction de la grille, calcul, écart de -60,1 tC à Lacroix-Falgarde), la saisie à la main avec un seul état et les messages d'erreur. Essayé par Robin sur son bureau, qui valide l'outil.
-
-- Bloc 4 terminé le 2 décembre 2026 : onglet « Résultats » (chiffres clés, tableau, trois graphiques, export CSV et PNG), vérifié avec des états aux valeurs connues (barres, ordre des classes, couleurs, totaux du CSV, taille des PNG). À essayer par Robin sur son bureau.
-
+- Bloc 4 terminé le 2 décembre 2026 : onglet « Résultats » (chiffres clés, tableau, trois graphiques, export CSV et PNG), vérifié avec des états aux valeurs connues (barres, ordre des classes, couleurs, totaux du CSV, taille des PNG). Pas encore validé explicitement par Robin sur son bureau.
 - Camembert des surfaces ajouté à l'écran d'entrée le 2 décembre 2026 (demande de Robin après le bloc 4) : un par état, regroupement en 6 parts, couleurs fixes validées, mise à jour en direct.
+- Vérification d'ensemble le 2 décembre 2026 : les 4 scripts de `tests/` passent (134 contrôles : 27 + 15 + 40 + 52), le code ne contient ni import inutilisé ni fonction morte, la documentation a été relue et corrigée (cohérence avec le code, frontmatter, chemins cités).
 
-Prochaine action : bloc 5.
+Prochaine action : nettoyage du projet et petites options demandés par Robin, puis bloc 5 (mode d'emploi). Le détail est dans `MEMOIRE_VIVE.md`.
 
 ---
 
@@ -380,3 +383,4 @@ Prochaine action : bloc 5.
 | AU | Zone à urbaniser d'un PLU. |
 | PCAET | Plan climat-air-énergie territorial. |
 | AUAT | Agence d'urbanisme et d'aménagement Toulouse aire métropolitaine. |
+| dataviz | Méthode de création de graphiques utilisée par Claude, avec un script qui contrôle que les couleurs restent distinguables par les daltoniens. |

@@ -20,6 +20,7 @@ from referentiels import Referentiels
 
 
 def main():
+    """Charge les référentiels, ouvre la fenêtre et renvoie le code de sortie du programme."""
     application = QApplication(sys.argv)
     application.setStyle("Fusion")
 

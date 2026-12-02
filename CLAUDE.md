@@ -2,7 +2,7 @@
 title: CLAUDE.md — outil carbone des sols
 author: Robin Marques
 date: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 type: instructions
 status: active
 tags:
@@ -25,11 +25,13 @@ Voir `~/documents/CLAUDE.md`. Préfixe todo : `[PROJETS]`. À lire en début de 
 
 ## Lancer le projet
 
-Les blocs 0 (environnement et référentiels), 1 (cœur de calcul), 2 (lecture du shapefile), 3 (interface d'entrée) et 4 (résultats, graphiques, exports) sont terminés ; reste le bloc 5 (mode d'emploi et finitions). L'outil se construit bloc par bloc (voir le plan de réalisation du cahier des charges). Commandes :
+Les blocs 0 à 4 (référentiels, calcul, lecture du shapefile, interface d'entrée, résultats et exports) et le camembert de l'écran d'entrée sont terminés. Prochaines étapes, détaillées dans `MEMOIRE_VIVE.md` : nettoyage du projet et petites options demandés par Robin, puis bloc 5 (mode d'emploi). Commandes :
 
 ```bash
-# Préparer les référentiels, une seule fois (bloc 0)
+# Activer l'environnement (toujours)
 conda activate env_carbone
+
+# Régénérer les référentiels (déjà versionnés ; seulement si l'Excel ALDO change, il faut alors donnees/brutes/)
 python codes/outil_carbone/preparer_referentiels.py
 
 # Vérifier le calcul (exemples à la main, comparaison avec ALDO)
@@ -43,6 +45,9 @@ python tests/verifier_interface.py
 
 # Vérifier les graphiques, les exports et l'onglet des résultats
 python tests/verifier_resultats.py
+
+# Tout vérifier d'un coup (les 4 scripts doivent finir par « Tous les contrôles sont passés. »)
+for t in verifier_calcul verifier_shapefile verifier_interface verifier_resultats; do python tests/$t.py | tail -1; done
 
 # Lancer l'outil
 python codes/outil_carbone/main.py
@@ -65,6 +70,7 @@ hackathon/
 ├── CLAUDE.md
 ├── MEMOIRE_VIVE.md
 ├── README.md
+├── environment.yml
 ├── projet.qgz
 ├── codes/
 │   ├── proteger_donnees.sh
@@ -81,7 +87,7 @@ hackathon/
 ## Règles propres au projet
 
 - **Ne jamais lire ni utiliser `~/documents/projets/hackathon_v2/`** : autre partie du groupe, approche différente, Robin ne veut pas en être influencé.
-- **Bloc par bloc** : coder uniquement le bloc en cours et attendre la validation de Robin avant le suivant. Ne pas écrire de code d'un bloc futur.
+- **Un changement à la fois** : coder uniquement ce qui est demandé (le bloc en cours, puis chaque petite option), vérifier, montrer, attendre la validation de Robin avant la suite. Ne commiter que sur demande explicite.
 - **Simplicité avant optimisation** : plusieurs petits fichiers, un `main.py` qui appelle les autres, code très commenté en français, pas de pandas ni geopandas. Robin veut comprendre l'ensemble.
 - **Séparation calcul / interface** : `calcul.py` ne lit aucun fichier et ne connaît pas la fenêtre ; l'interface ne calcule rien.
 - **Le cahier des charges fait foi** : toute décision nouvelle y est reportée (tableau « Décisions prises ») ; les décisions d'exclusion y sont listées (haies, tCO₂e, zones humides, peupleraies, zones AU, couche `DIFF`, carte, contrôle du shapefile).
@@ -98,6 +104,7 @@ Voir `~/documents/CLAUDE.md` pour les conventions générales. Propres au projet
 ## Documents de référence
 
 - `docs/cahier_des_charges.md` — périmètre, méthode de calcul, architecture, plan de réalisation
+- `docs/dictionnaire_classes.md` — les 12 classes de sol : noms dans l'Excel, dans la table CS×US et dans l'outil
 - `docs/21_MarquePage_OCSGEV6.pdf` — nomenclature OCS GE (CS et US)
 - `donnees/brutes/Tables_corres_OCSGE.xlsx` — tables de correspondance et stocks ALDO
 - `MEMOIRE_VIVE.md` — journal de session

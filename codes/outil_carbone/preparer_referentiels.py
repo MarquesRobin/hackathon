@@ -230,6 +230,7 @@ def ecrire_coefficients(classeur):
 # Programme principal
 # ---------------------------------------------------------------------------
 def main():
+    """Écrit les 3 CSV de référentiels à partir de l'Excel ALDO et affiche un résumé de contrôle."""
     if not config.FICHIER_EXCEL_ALDO.exists():
         sys.exit(f"Excel ALDO introuvable : {config.FICHIER_EXCEL_ALDO}")
     config.DOSSIER_TRAITEES.mkdir(parents=True, exist_ok=True)

@@ -146,11 +146,13 @@ def surfaces_par_groupe(surfaces_ha, non_classe_ha):
 def _couleur_texte_sur(couleur):
     """Blanc ou couleur du texte, selon ce qui contraste le plus avec le fond coloré."""
     def luminance(hexa):
+        """Luminance relative d'une couleur « #RRGGBB » (définition WCAG)."""
         canaux = [int(hexa[i:i + 2], 16) / 255 for i in (1, 3, 5)]
         lineaires = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in canaux]
         return 0.2126 * lineaires[0] + 0.7152 * lineaires[1] + 0.0722 * lineaires[2]
 
     def contraste(a, b):
+        """Rapport de contraste WCAG entre deux couleurs (de 1 à 21)."""
         haut, bas = sorted((luminance(a), luminance(b)), reverse=True)
         return (haut + 0.05) / (bas + 0.05)
 

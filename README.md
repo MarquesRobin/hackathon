@@ -20,11 +20,11 @@ Outil Python qui calcule et présente le bilan carbone du sol d'une commune à p
 
 L'AUAT veut une vision infracommunale des stocks de carbone du sol du Sicoval en 2019 et 2022, au-delà des chiffres communaux de l'outil ALDO (ADEME). Ce dépôt réunit les données de travail, un projet QGIS et le développement d'un outil Python. À partir d'un shapefile OCS GE découpé sur une commune, ou de surfaces saisies à la main, l'outil multiplie les surfaces par les stocks de référence ALDO de la commune, puis présente le bilan en tableau et en graphiques. Il fonctionne pour toute commune du référentiel ALDO (France métropolitaine hors Corse) et compare deux états, par exemple 2019 et 2022.
 
-**État du projet** : en développement, bloc par bloc (voir la feuille de route). L'outil complet fonctionne (entrée, calcul, tableau, graphiques, exports) ; il reste le mode d'emploi (bloc 5). Cahier des charges : `docs/cahier_des_charges.md`.
+**État du projet** : en développement, bloc par bloc (voir la feuille de route). L'outil complet fonctionne (entrée, calcul, tableau, graphiques, exports) ; il reste le mode d'emploi (bloc 5), un nettoyage du projet et quelques petites options. Cahier des charges : `docs/cahier_des_charges.md`.
 
 ## Fonctionnalités
 
-Prévues pour la v1 :
+Fonctionnalités de la v1 :
 
 - Choisir une commune parmi toutes celles du référentiel ALDO.
 - Transformer un shapefile OCS GE en surfaces par classe de sol, ou saisir les surfaces directement, et les corriger avant le calcul ; un camembert sous chaque grille montre la répartition de la surface en direct.
@@ -72,7 +72,7 @@ Outil carbone :
 
 ```bash
 conda activate env_carbone
-python codes/outil_carbone/preparer_referentiels.py   # une seule fois : crée les 3 CSV de donnees/traitees/
+python codes/outil_carbone/preparer_referentiels.py   # régénère les 3 CSV de donnees/traitees/ (déjà versionnés ; utile si l'Excel ALDO change)
 python codes/outil_carbone/main.py                    # ouvre l'interface
 python tests/verifier_calcul.py                       # vérifie le calcul (exemples à la main, comparaison avec ALDO)
 python tests/verifier_shapefile.py                    # vérifie la lecture des shapefiles (et montre un bilan 2019/2022)
@@ -113,12 +113,13 @@ hackathon/
 ├── README.md
 ├── CLAUDE.md
 ├── MEMOIRE_VIVE.md
+├── environment.yml   # environnement conda env_carbone
 ├── codes/            # scripts du projet
 │   ├── proteger_donnees.sh
 │   ├── decouper_ocsge_par_commune.sh   # un shapefile OCS GE par commune (QGIS en ligne de commande)
 │   └── outil_carbone/    # l'outil Python : main.py et petits modules
 ├── docs/             # cahier des charges, dictionnaire des classes, nomenclature OCS GE, styles QGIS
-├── tests/            # vérifications du calcul et de la lecture des shapefiles
+├── tests/            # vérifications du calcul, des shapefiles, de la fenêtre et des résultats
 ├── donnees/
 │   ├── brutes/       # données d'origine, jamais modifiées
 │   └── traitees/     # référentiels CSV et données produites par les traitements

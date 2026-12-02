@@ -152,6 +152,7 @@ class SpinSurface(QDoubleSpinBox):
         self.setFocusPolicy(Qt.StrongFocus)
 
     def wheelEvent(self, evenement):
+        """La molette ne change la valeur que si le champ est sélectionné."""
         if self.hasFocus():
             super().wheelEvent(evenement)
         else:
@@ -166,7 +167,6 @@ class PanneauEtat(QGroupBox):
     def __init__(self, titre, nom_par_defaut, classes, correspondance, facultatif=False, parent=None):
         super().__init__(titre, parent)
         self._nom_par_defaut = nom_par_defaut
-        self._classes = classes
         self._correspondance = correspondance
         self._commune = None
         self._chemin = None
@@ -268,6 +268,7 @@ class PanneauEtat(QGroupBox):
         return self.isChecked() if self.isCheckable() else True
 
     def definir_commune(self, commune):
+        """Mémorise la commune choisie (appelé par le sélecteur de commune)."""
         self._commune = commune
 
     def definir_shapefile(self, chemin):
@@ -324,6 +325,7 @@ class PanneauEtat(QGroupBox):
         return self._champs[code_classe]
 
     def nom(self):
+        """Le nom de l'état saisi par l'utilisateur, ou le nom par défaut s'il est vide."""
         return self.champ_nom.text().strip() or self._nom_par_defaut
 
     def surfaces(self):
@@ -336,6 +338,7 @@ class PanneauEtat(QGroupBox):
         return {libelle: ha for _code, libelle, _couleur, ha in groupes}
 
     def total_ha(self):
+        """Le total de la grille, en hectares (y compris « eau et non classé »)."""
         return self._champ_total.value()
 
     def etat(self, commune):
@@ -416,6 +419,7 @@ class EcranEntree(QWidget):
         self.bouton_bilan.clicked.connect(lambda: self.calcul_demande.emit())
 
     def commune(self):
+        """La commune choisie (objet Commune), ou None."""
         return self.selecteur.commune()
 
     def etats(self):
