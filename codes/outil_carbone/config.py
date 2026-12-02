@@ -81,3 +81,22 @@ CLASSES_EXCLUES = [
 # Sa surface est affichée mais son stock vaut 0 tC/ha.
 CODE_NON_CLASSE = "non_classe"
 LIBELLE_NON_CLASSE = "Eau et non classé"
+
+# ---------------------------------------------------------------------------
+# 4. GRAPHIQUES ET EXPORTS
+# ---------------------------------------------------------------------------
+# Couleurs : la charte graphique (outils/references/charte_graphique.md) n'a pas encore de palette
+# pour les graphiques ; on reprend ses couleurs quand c'est possible. Les séries ont été validées
+# avec le validateur de la méthode dataviz (écart de couleur pour les daltoniens, contraste).
+COULEUR_ENCRE = "#2B2420"         # texte (charte : Encre)
+COULEUR_GRIS = "#6F655D"          # texte secondaire, graduations (charte : Gris)
+COULEUR_FILET = "#E2D6C6"         # grille et axes, très discrets (charte : Filet)
+COULEUR_SOL = "#7A4B2A"           # carbone du sol, et carbone en général (charte : Noisette)
+COULEUR_BIOMASSE = "#C79A72"      # carbone de la biomasse : même teinte, plus clair (dégradé validé)
+COULEUR_SURFACE = "#9A9086"       # part de la surface : le gris de la charte, éclairci (contraste 3,1:1 sur blanc)
+COULEUR_DIMINUTION = "#B8592F"    # écart négatif (charte : Rouille)
+COULEUR_AUGMENTATION = "#2F77BF"  # écart positif : bleu ajouté pour les graphiques, absent de la charte
+COULEUR_FOND = "#FFFFFF"
+POLICES_GRAPHIQUES = ["Lato", "DejaVu Sans"]          # la charte demande Lato
+POLICES_TITRES_GRAPHIQUES = ["Lato Semibold", "Lato", "DejaVu Sans"]
+DPI_EXPORT_PNG = 200

@@ -142,10 +142,11 @@ def partie_parcours(ref, fenetre, messages):
     verifier(fenetre.ecart is not None
              and proche(fenetre.ecart.delta_stock_total_tc, attendu_2.stock_total_tc - attendu_1.stock_total_tc),
              f"écart = {fr(attendu_2.stock_total_tc - attendu_1.stock_total_tc, 1, True)} tC")
-    texte = fenetre.sortie.toPlainText()
-    verifier("Lacroix-Falgarde (31259)" in texte and "Écart" in texte and "TOTAL" in texte,
-             "le texte des résultats cite la commune, les totaux et l'écart")
-    verifier(fenetre.onglets.currentWidget() is fenetre.sortie, "la fenêtre bascule sur l'onglet des résultats")
+    resultats = fenetre.ecran_resultats
+    verifier("Lacroix-Falgarde (31259)" in resultats.titre.text() and "Écart\nStock (tC)" in resultats.entetes
+             and resultats.lignes[-1][0] == "Total",
+             "l'onglet des résultats cite la commune, l'écart et la ligne « Total »")
+    verifier(fenetre.onglets.currentWidget() is resultats, "la fenêtre bascule sur l'onglet des résultats")
 
     # L'utilisateur corrige la grille : +10 ha de cultures dans l'état 1.
     cultures = ecran.panneau_1.champ_de("cultures")
@@ -182,8 +183,8 @@ def partie_saisie(fenetre, messages):
     verifier(messages == [] and len(fenetre.bilans) == 1 and fenetre.ecart is None,
              "un seul état : un bilan et pas d'écart")
     verifier(proche(fenetre.bilans[0].stock_total_tc, 7095.5), "stock total = 7 095,5 tC (calculé à la main)")
-    verifier("Scénario test" in fenetre.sortie.toPlainText() and "saisie" in fenetre.sortie.toPlainText(),
-             "le texte cite le nom de l'état et la source « saisie »")
+    verifier("Scénario test" in fenetre.ecran_resultats.entetes[1] and "Écart" not in " ".join(fenetre.ecran_resultats.entetes),
+             "le tableau porte le nom de l'état et, avec un seul état, aucune colonne d'écart")
     verifier(fenetre.bilans[0].etat.commune_nom == "Ayguesvives", "l'état porte la commune Ayguesvives")
 
 

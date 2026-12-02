@@ -20,7 +20,7 @@ Outil Python qui calcule et présente le bilan carbone du sol d'une commune à p
 
 L'AUAT veut une vision infracommunale des stocks de carbone du sol du Sicoval en 2019 et 2022, au-delà des chiffres communaux de l'outil ALDO (ADEME). Ce dépôt réunit les données de travail, un projet QGIS et le développement d'un outil Python. À partir d'un shapefile OCS GE découpé sur une commune, ou de surfaces saisies à la main, l'outil multiplie les surfaces par les stocks de référence ALDO de la commune, puis présente le bilan en tableau et en graphiques. Il fonctionne pour toute commune du référentiel ALDO (France métropolitaine hors Corse) et compare deux états, par exemple 2019 et 2022.
 
-**État du projet** : en développement, bloc par bloc (voir la feuille de route). L'écran d'entrée et le calcul fonctionnent ; les graphiques et les exports arrivent au bloc 4. Cahier des charges : `docs/cahier_des_charges.md`.
+**État du projet** : en développement, bloc par bloc (voir la feuille de route). L'outil complet fonctionne (entrée, calcul, tableau, graphiques, exports) ; il reste le mode d'emploi (bloc 5). Cahier des charges : `docs/cahier_des_charges.md`.
 
 ## Fonctionnalités
 
@@ -77,6 +77,7 @@ python codes/outil_carbone/main.py                    # ouvre l'interface
 python tests/verifier_calcul.py                       # vérifie le calcul (exemples à la main, comparaison avec ALDO)
 python tests/verifier_shapefile.py                    # vérifie la lecture des shapefiles (et montre un bilan 2019/2022)
 python tests/verifier_interface.py                    # vérifie la fenêtre (pilotée hors écran)
+python tests/verifier_resultats.py                    # vérifie les graphiques, les exports et l'onglet des résultats
 ```
 
 **Préparer le shapefile d'entrée** : l'outil ne vérifie pas le fichier, il doit donc être :
@@ -153,6 +154,8 @@ hackathon/
 - La table ALDO 2023 repose sur la couche communale de 2018 : une commune récemment fusionnée peut manquer.
 - La table ALDO contient 94 départements : ni la Corse, ni l'outre-mer.
 - Sans `conda activate env_carbone`, GDAL ne trouve pas les données de PROJ (erreur « proj_identify »). `source_shapefile.py` les indique lui-même, mais il vaut mieux activer l'environnement.
+- Dans les tableaux et les textes affichés par Qt, le vrai signe moins « − » (U+2212) fait planter l'environnement : on y écrit le tiret ordinaire, et « − » seulement dans les graphiques.
+- La charte graphique n'a pas de palette pour les graphiques et ses teintes brunes sont trop proches pour distinguer deux séries : les graphiques ajoutent un bleu pour l'augmentation (proposition à valider, voir le cahier des charges).
 - Les surfaces sont calculées sur le plan Lambert-93 : elles dépassent de 0,08 à 0,10 % l'aire ellipsoïdale `$area` de QGIS. Pour comparer avec QGIS, utiliser `area($geometry)`.
 - Les noms de colonnes diffèrent entre la table CS×US (points et suffixe `.1`) et la feuille des stocks (espaces et suffixe `-1`) ; un dictionnaire des classes fait le lien.
 - Les valeurs de la feuille des stocks sont stockées en texte dans l'Excel : conversion nécessaire.
@@ -166,7 +169,7 @@ hackathon/
 - [x] Bloc 1 : cœur de calcul
 - [x] Bloc 2 : lecture du shapefile
 - [x] Bloc 3 : interface d'entrée
-- [ ] Bloc 4 : résultats, graphiques et exports
+- [x] Bloc 4 : résultats, graphiques et exports
 - [ ] Bloc 5 : finitions et documentation
 
 ## Licence

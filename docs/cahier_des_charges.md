@@ -197,6 +197,7 @@ hackathon/
 │       ├── main.py
 │       ├── config.py
 │       ├── structures.py
+│       ├── formats.py
 │       ├── preparer_referentiels.py
 │       ├── referentiels.py
 │       ├── source_shapefile.py
@@ -212,7 +213,8 @@ hackathon/
 ├── tests/
 │   ├── verifier_calcul.py       # exemples à la main + comparaison avec ALDO
 │   ├── verifier_shapefile.py    # lecture des shapefiles (fabriqué + 72 fichiers par commune)
-│   └── verifier_interface.py    # fenêtre pilotée hors écran (recherche, parcours, saisie, erreurs)
+│   ├── verifier_interface.py    # fenêtre pilotée hors écran (recherche, parcours, saisie, erreurs)
+│   └── verifier_resultats.py    # graphiques, exports CSV/PNG, onglet des résultats
 ├── donnees/
 │   ├── brutes/
 │   └── traitees/                # les 3 CSV de référentiel
@@ -232,11 +234,12 @@ L'outil est un petit programme dans `codes/outil_carbone/`. Seul `preparer_refer
 | `referentiels.py` | À chaque lancement, la classe `Referentiels` lit les CSV et fournit les classes, la table CS×US, la liste des communes et `coefficients_de(insee)`. Lève `CommuneIntrouvable` si la commune est absente. | `config`, `structures` |
 | `source_shapefile.py` | `lire_shapefile(chemin, commune, correspondance, nom_etat)` : ouvre un shapefile, calcule l'aire de chaque polygone, regroupe par couple CS/US, passe aux classes ALDO et renvoie un `Etat`. Indique à GDAL où sont les données PROJ si l'environnement conda n'est pas activé. | GDAL, `config`, `structures` |
 | `calcul.py` | Le seul endroit où se trouvent les formules : `calculer_bilan(etat, coefficients, classes)` et `comparer(bilan_a, bilan_b)`. Ne lit aucun fichier et ne connaît pas la fenêtre ; testable dans un terminal. | `config`, `structures` |
-| `graphiques.py` | Fonctions qui renvoient des figures matplotlib, sans fenêtre. | matplotlib, `structures` |
-| `export.py` | Tableau en CSV, figures en PNG. | `structures` |
+| `formats.py` | `fr()` : nombres à la française (39 659,5). Partagé par les graphiques, l'export et l'interface. | rien |
+| `graphiques.py` | `figure_stock_par_classe`, `figure_surface_et_carbone`, `figure_ecart`, `figure_message` : renvoient des figures matplotlib, sans fenêtre. Couleurs et polices dans `config.py`. | matplotlib, `config`, `formats` |
+| `export.py` | `ecrire_csv` (tous les états et l'écart, UTF-8 avec BOM, séparateur « ; ») et `ecrire_figures` (un PNG par graphique, 200 dpi). | `config` |
 | `interface_principale.py` | Fenêtre à deux onglets. Au clic sur « Calculer le bilan » : récupère les états, appelle `calcul.py`, affiche le résultat (texte provisoire en attendant `interface_resultats.py`) et garde `bilans` et `ecart` pour les graphiques. | PyQt5, `calcul`, `interface_entree`, `referentiels` |
 | `interface_entree.py` | `SelecteurCommune` (recherche par nom ou code INSEE, sans accents), `PanneauEtat` (shapefile, « Calculer les surfaces », grille modifiable) et `EcranEntree` (commune, deux états, bouton « Calculer le bilan »). | PyQt5, `source_shapefile`, `structures` |
-| `interface_resultats.py` | Bloc 3 : tableau, graphiques intégrés, boutons d'export. | PyQt5, `graphiques`, `export` |
+| `interface_resultats.py` | Onglet « Résultats » : titre, chiffres clés, sous-onglets Tableau / Stock par classe / Surface et carbone / Écart, boutons d'export. | PyQt5, `graphiques`, `export`, `formats` |
 
 Règle : l'interface ne calcule rien et le calcul ne dessine rien. On peut ainsi changer de bibliothèque d'interface sans toucher à `calcul.py`.
 
@@ -301,13 +304,23 @@ saisie à la main -----------------^
 
 Écran d'entrée : la commune se cherche par son nom ou son code INSEE, avec ou sans accents ; le contenu défile sur un petit écran, le bouton « Calculer le bilan » reste visible. Les surfaces sont en hectares, arrondies à 0,0001 ha (1 m²). La ligne « Eau et non classé » et le total ne se modifient pas. L'état 2 s'active en cochant sa case.
 
-Onglet « Résultats » : le tableau du bilan (surface, tC/ha, stock sol, stock biomasse, stock total, part du total), puis trois graphiques :
+Onglet « Résultats » : le titre (la commune), une rangée de chiffres clés (le stock total de chaque état, et l'écart avec son pourcentage), puis quatre sous-onglets. « Tableau » : pour chaque état, surface, stock du sol, stock de la biomasse, stock total et part du stock, plus l'écart de surface et de stock avec deux états. Les trois autres sont des graphiques :
 
-1. **Stock par classe** : barres empilées sol + biomasse (une barre par état si deux états).
+1. **Stock par classe** : barres empilées sol + biomasse, une rangée par classe, un panneau par état.
 2. **Part de surface contre part de carbone** : montre par exemple qu'une classe occupe peu de surface mais beaucoup de carbone.
-3. **Écart entre les deux états**, par classe (uniquement avec deux états).
+3. **Écart entre les deux états**, par classe : un panneau pour l'écart de surface (ha) et un pour l'écart de stock (tC) ; la diminution en rouille, l'augmentation en bleu (uniquement avec deux états).
 
-Boutons : exporter le tableau (CSV), exporter les figures (PNG). Les couleurs et polices suivent `outils/references/charte_graphique.md`, à lire au bloc 4.
+Boutons : exporter le tableau (CSV), exporter les graphiques (PNG). Les exports s'ouvrent par défaut dans `mise_en_page/`.
+
+**Couleurs et polices.** Police Lato, couleurs de `outils/references/charte_graphique.md` (encre pour le texte, gris, filet pour le quadrillage, noisette pour le carbone, rouille pour la diminution). La charte n'a pas encore de palette pour les graphiques, et ses teintes brunes sont trop proches pour distinguer deux séries (validateur de la méthode dataviz : écart insuffisant pour les daltoniens). Choix faits :
+
+| Rôle | Couleur | Validation |
+|---|---|---|
+| Carbone du sol / de la biomasse | noisette `#7A4B2A` / même teinte plus claire `#C79A72` | dégradé d'une teinte, tous les contrôles passent |
+| Part de la surface | gris de la charte éclairci `#9A9086` | contraste 3,1:1 sur blanc |
+| Diminution / augmentation | rouille `#B8592F` / **bleu `#2F77BF`, ajouté, absent de la charte** | écart pour daltoniens 21 (cible 8), vision normale 26 (cible 15) |
+
+Le bleu est une proposition à valider : s'il convient, l'ajouter à la charte (case « Graphiques et visualisations de données »). Pas d'infobulle au survol en v1 : toutes les valeurs sont dans l'onglet « Tableau ».
 
 ---
 
@@ -321,7 +334,7 @@ On code bloc par bloc ; chaque bloc se termine par une validation de Robin avant
 | 1. Cœur de calcul | `structures.py`, `referentiels.py`, `calcul.py`, `tests/verifier_calcul.py` | Dans un terminal, le bilan d'un `Etat` saisi à la main est juste ; avec les surfaces ALDO d'une commune, on retrouve les `stock_total_tC` ALDO des 10 classes qui suivent la formule. |
 | 2. Lecture du shapefile | `source_shapefile.py`, `tests/verifier_shapefile.py` | Sur les 72 shapefiles par commune (2019 et 2022), les surfaces par classe égalent une requête SQL de GDAL et le total égale la surface de la commune ; démonstration sur Lacroix-Falgarde. |
 | 3. Interface d'entrée | `main.py`, `interface_principale.py`, `interface_entree.py`, `tests/verifier_interface.py` | On choisit la commune, on charge un shapefile, on corrige la grille, on lance le calcul et on obtient le bilan (affichage provisoire). |
-| 4. Résultats | `graphiques.py`, `interface_resultats.py`, `export.py` | Tableau, trois graphiques et exports fonctionnent, avec un et deux états. |
+| 4. Résultats | `graphiques.py`, `interface_resultats.py`, `export.py`, `formats.py`, `tests/verifier_resultats.py` | Tableau, trois graphiques et exports fonctionnent, avec un et deux états. |
 | 5. Finitions | Mode d'emploi dans le README, prétraitement QGIS pas à pas, documentation des classes présentes ou absentes, aperçu du README | Une personne extérieure peut installer et utiliser l'outil avec le README seul. |
 
 **Avancement** :
@@ -331,7 +344,9 @@ On code bloc par bloc ; chaque bloc se termine par une validation de Robin avant
 - Bloc 2 terminé le 2 décembre 2026 : surfaces des 72 shapefiles par commune égales à une requête SQL de GDAL (écart de l'ordre de 10⁻¹⁰ ha) et à la surface de chaque commune ; shapefile fabriqué lu juste (polygone troué, multipolygone, couple inconnu).
 - Bloc 3 terminé le 2 décembre 2026 : la fenêtre, pilotée hors écran, passe le parcours complet (recherche de commune, deux shapefiles, correction de la grille, calcul, écart de -60,1 tC à Lacroix-Falgarde), la saisie à la main avec un seul état et les messages d'erreur. Essayé par Robin sur son bureau, qui valide l'outil.
 
-Prochaine action : bloc 4.
+- Bloc 4 terminé le 2 décembre 2026 : onglet « Résultats » (chiffres clés, tableau, trois graphiques, export CSV et PNG), vérifié avec des états aux valeurs connues (barres, ordre des classes, couleurs, totaux du CSV, taille des PNG). À essayer par Robin sur son bureau.
+
+Prochaine action : bloc 5.
 
 ---
 

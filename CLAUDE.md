@@ -25,7 +25,7 @@ Voir `~/documents/CLAUDE.md`. Préfixe todo : `[PROJETS]`. À lire en début de 
 
 ## Lancer le projet
 
-Les blocs 0 (environnement et référentiels), 1 (cœur de calcul), 2 (lecture du shapefile) et 3 (interface d'entrée) sont terminés ; les graphiques et les exports restent à faire (bloc 4). L'outil se construit bloc par bloc (voir le plan de réalisation du cahier des charges). Commandes :
+Les blocs 0 (environnement et référentiels), 1 (cœur de calcul), 2 (lecture du shapefile), 3 (interface d'entrée) et 4 (résultats, graphiques, exports) sont terminés ; reste le bloc 5 (mode d'emploi et finitions). L'outil se construit bloc par bloc (voir le plan de réalisation du cahier des charges). Commandes :
 
 ```bash
 # Préparer les référentiels, une seule fois (bloc 0)
@@ -40,6 +40,9 @@ python tests/verifier_shapefile.py
 
 # Vérifier la fenêtre (pilotée hors écran, aucune fenêtre ne s'ouvre)
 python tests/verifier_interface.py
+
+# Vérifier les graphiques, les exports et l'onglet des résultats
+python tests/verifier_resultats.py
 
 # Lancer l'outil
 python codes/outil_carbone/main.py
@@ -68,7 +71,7 @@ hackathon/
 │   ├── decouper_ocsge_par_commune.sh   # un shapefile OCS GE par commune
 │   └── outil_carbone/        # l'outil Python (main.py + petits modules)
 ├── docs/                     # cahier des charges, dictionnaire des classes, documentation OCS GE, styles
-├── tests/                    # verifier_calcul.py, verifier_shapefile.py, verifier_interface.py
+├── tests/                    # verifier_calcul.py, verifier_shapefile.py, verifier_interface.py, verifier_resultats.py
 ├── donnees/
 │   ├── brutes/               # jamais modifiées
 │   └── traitees/             # référentiels CSV et données produites
@@ -82,6 +85,8 @@ hackathon/
 - **Simplicité avant optimisation** : plusieurs petits fichiers, un `main.py` qui appelle les autres, code très commenté en français, pas de pandas ni geopandas. Robin veut comprendre l'ensemble.
 - **Séparation calcul / interface** : `calcul.py` ne lit aucun fichier et ne connaît pas la fenêtre ; l'interface ne calcule rien.
 - **Le cahier des charges fait foi** : toute décision nouvelle y est reportée (tableau « Décisions prises ») ; les décisions d'exclusion y sont listées (haies, tCO₂e, zones humides, peupleraies, zones AU, couche `DIFF`, carte, contrôle du shapefile).
+- **Jamais le signe « − » (U+2212) dans un widget Qt** (tableau, étiquette) : il fait planter `resizeColumnsToContents`. Tiret ordinaire dans Qt ; « − » autorisé dans les figures matplotlib.
+- **Graphiques** : couleurs et polices dans `config.py` ; toute nouvelle couleur de série se valide avec le validateur de la méthode dataviz.
 - **Données brutes en lecture seule** : ne jamais modifier `donnees/brutes/` (`codes/proteger_donnees.sh`).
 - **Pas de contrôle du shapefile en v1** : on part du principe que l'utilisateur fournit un fichier correct, découpé sur une seule commune, en SCR métrique.
 
